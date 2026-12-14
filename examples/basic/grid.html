@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OpenIris: basic example, all avatars</title>
+<meta name="description" content="Five fictional 3D Gaussian-splat avatars rendered live in your browser, side by side, all speaking the same line.">
+<style>
+  :root { color-scheme: dark; --bg: #14151a; --fg: #ececf2; --mut: #9a9cab; --dim: #6c6e7c; --line: rgba(236,236,242,.2); --acc: #8fb0ff; --card: #191a20; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: calc(14px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 14px; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; align-items: flex-start; }
+  h1 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: .01em; }
+  .lead { margin: 4px 0 0; font-size: 13.5px; color: var(--mut); max-width: 62ch; }
+  #info { color: var(--mut); font-size: 12px; line-height: 1.6; text-align: right; }
+  #info a { color: var(--mut); text-decoration: none; }
+  #info a:hover, #info a:focus-visible { color: var(--acc); text-decoration: underline; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  button, select { font: inherit; color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; cursor: pointer; white-space: nowrap; }
+  select { appearance: none; -webkit-appearance: none; padding-right: 30px; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%239a9cab' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center; max-width: 100%; }
+  select option { background: #1a1b22; color: var(--fg); }
+  button:hover, button:focus-visible, select:hover, select:focus-visible { border-color: var(--acc); outline: none; }
+  #play { background: var(--acc); border-color: var(--acc); color: #10131c; font-weight: 600; }
+  #grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  @media (min-width: 700px) { #grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (min-width: 1100px) { #grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; min-width: 0; }
+  .view { position: relative; aspect-ratio: 4 / 5; background: var(--bg); }
+  .view canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+  .view canvas:active { cursor: grabbing; }
+  .view .msg { position: absolute; inset: 0; display: grid; place-items: center; color: var(--dim); font-size: 12.5px; text-align: center; padding: 0 12px; pointer-events: none; }
+  .meta { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; padding: 7px 10px 8px; }
+  .meta a { color: var(--fg); font-weight: 600; text-decoration: none; }
+  .meta a:hover, .meta a:focus-visible { color: var(--acc); }
+  .meta .sub { color: var(--mut); font-size: 12px; display: block; }
+  .meta small { color: var(--dim); font-size: 11.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .who { min-width: 0; }
+  @media (max-width: 560px) { #info { text-align: left; } .lead { font-size: 12.5px; } button, select { padding: 6px 12px; } select { padding-right: 28px; } .meta { padding: 6px 8px 7px; } .meta small { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>The five avatars</h1>
+      <p class="lead">Five fictional characters, each a 3D Gaussian-splat head rendered live in your browser. Drag any face to turn them all, scroll to zoom. Play drives every mouth from the chosen line; you hear one voice (Iris's).</p>
+    </div>
+    <div id="info"><div id="stats"></div><a id="home" href="index.html">One avatar</a> · <a href="minimal.html">Minimal page</a></div>
+  </header>
+  <div class="row">
+    <select id="who" aria-label="Avatar"></select>
+    <select id="clip" aria-label="Which line"><option value="hello">Hello line</option><option value="story">Tour line (34 s)</option></select>
+    <button id="play">Play the line</button>
+    <button id="reset">Reset view</button>
+  </div>
+  <div id="grid"></div>
+</div>
+<script type="module">
+import { OpenAvatarViewer } from "../../viewer/openavatar-viewer.js";
+import { createBehaviour, analyseClip } from "../../viewer/openavatar-behaviour.js";
+import { AVATARS, GRID, fillPicker, qualityFromUrl, modelUrl, keepQuery } from "./avatars.js";
+import { REST_MOOD, lines, loadLine as fetchLine, createTour, BEHAVIOUR_CONFIG, personaFor, heardTime } from "./tour.js";
+const $ = id => document.getElementById(id);
+// five models on one page: the small ones (about 28 MB each) unless ?quality= says otherwise
+const QUALITY = qualityFromUrl("small");
+const pageOf = id => "index.html" + keepQuery() + (id === "iris" ? "" : "#" + id);   // an avatar on the main page
+$("home").href = pageOf("iris");
+fillPicker($("who"), GRID);
+$("who").onchange = () => { const id = $("who").value; if (id !== GRID) location.href = pageOf(id); };
+addEventListener("pageshow", e => { if (e.persisted) $("who").value = GRID; });
+
+// one line for every card, either of the main page's two samples, heard from Iris's card only. As on the main page: the character timings drive
+// the lips, the hello line's expression tags fire as cues, and the tour line runs the guided tour's moves (tour.js) on every card, each on
+// the same clock. Lively head motion and blended lip shapes are the viewer's and behaviour's defaults, always on here.
+// ONE audio element (the heard voice) drives every card: each viewer attaches the same element, so every mouth, tour and behaviour
+// runs on the clock of the sound you hear. Do not give each card its own muted copy of the clip: copies start a few tens of milliseconds
+// apart (each speak() analyses the clip before its play()), and the mouths drift behind the voice.
+const LINES = lines();
+const loadLine = k => fetchLine(LINES[k]);
+let leader = -1;
+const HOME_ZOOM = 1.1;                                  // the cards' home framing: a little farther back than the viewer's default (zoom > 1 = farther)
+const behave = c => {
+  c.b = createBehaviour(c.v, { persona: personaFor(c.i + 1), config: BEHAVIOUR_CONFIG });
+  c.b.setMood(REST_MOOD);
+  c.tour = createTour({ cue: (name, o) => c.b.cue(name, o), setMood: m => c.b.setMood(m), blink: () => c.v.blink({ kind: "long" }) });
+  c.v.addLayer(() => c.tour.layer(c.touring && !c.aud.paused ? heardTime(c.aud, c.v) : null));   // after the behaviour's layer, so the tour's turns and gaze win
+  c.b.setDirector(true);
+};
+const cards = AVATARS.map((p, i) => {
+  const el = document.createElement("div"); el.className = "card";
+  el.innerHTML = `<div class="view"><canvas></canvas><div class="msg">Waiting…</div></div>
+    <div class="meta"><div class="who"><a></a><span class="sub"></span></div><small></small></div>`;
+  const link = el.querySelector("a"); link.textContent = p.name; link.href = pageOf(p.id);
+  link.title = p.name + " on the main page";
+  el.querySelector(".sub").textContent = p.sub;
+  $("grid").append(el);
+  const c = { p, i, el, canvas: el.querySelector("canvas"), msg: el.querySelector(".msg"), stat: el.querySelector("small"), v: null, b: null, aud: null, words: 0 };
+  const mark = () => { leader = i; for (const o of cards) if (o.b) o.b.pauseDirector(4); };
+  c.canvas.addEventListener("pointerdown", mark); c.canvas.addEventListener("wheel", mark, { passive: true });
+  return c;
+});
+
+const voiceEl = new Audio(); voiceEl.preload = "auto"; let voiceLine = null;   // the one element every card listens to
+const useVoice = L => { if (voiceLine !== L) { voiceLine = L; voiceEl.src = L.audio; } };
+// the line's prosody analysis, once for all cards (speak() would otherwise run the same analysis on the main thread once per card)
+const anaOf = L => L.ana || (L.pcm ? (L.ana = analyseClip(L.pcm, L.rate, { timings: L.timings || undefined })) : null);
+const useLine = (c, L) => {                               // a card's lip-sync track on line L (the voice's own line: useVoice)
+  if (c.line === L) return; c.line = L;
+  if (L.timings) { c.v.setDriver("timed", { timings: L.timings }); c.v.setTrack({ timings: L.timings }); }
+};
+
+let fpsAt = 0;
+const showFps = () => {                                   // the slowest on-screen card's frame rate, once a second (offscreen cards are paused)
+  const now = performance.now(); if (now - fpsAt < 1000) return; fpsAt = now;
+  const live = cards.filter(c => c.v); if (!live.length) return;
+  const drawn = live.filter(c => !c.off), f = drawn.length ? Math.min(...drawn.map(c => c.v.stats.fps)) : 0, n = live.reduce((s, c) => s + c.v.stats.n, 0);
+  $("stats").textContent = `${live.length} of ${cards.length} · ${n.toLocaleString()} Gaussians · ${f.toFixed(0)} fps`;
+};
+
+// a card's model file, with its progress in the card. Cards are built one at a time (five models at once would spike memory on a phone), but the
+// next card's file downloads while this one is being built: at most two files in memory, and the link is never idle between cards
+const fetchModel = c => c.bin || (c.bin = (async () => {
+  const r = await fetch(modelUrl(c.p, QUALITY)); if (!r.ok) throw new Error("HTTP " + r.status);
+  if (!r.body) return new Uint8Array(await r.arrayBuffer());
+  // a gzip response (GitHub Pages) announces the compressed length: then the card shows megabytes received, not a percentage
+  const n = r.headers.get("content-encoding") ? 0 : +r.headers.get("content-length") || 0, rd = r.body.getReader();
+  let one = n ? new Uint8Array(n) : null, parts = one ? null : [], got = 0, shown = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break;
+    if (one && got + value.length > n) { parts = [one.subarray(0, got)]; one = null; }
+    if (one) one.set(value, got); else parts.push(value); got += value.length;
+    const t = performance.now(); if (t - shown > 100) { shown = t; c.msg.textContent = n ? "Loading " + Math.round(100 * got / n) + "%" : "Loading " + (got / 1048576).toFixed(0) + " MB"; } }
+  if (one) return got === n ? one : one.subarray(0, got);
+  const out = new Uint8Array(got); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out;
+})());
+// cards scrolled off screen stop drawing (a phone shows four of the five); they pick up where the line is when they come back
+const onScreen = new IntersectionObserver(es => { for (const e of es) { const c = cards.find(k => k.canvas === e.target); if (c && c.v) { c.off = !e.isIntersecting; if (c.off) c.v.pause(); else c.v.resume(); } } }, { rootMargin: "64px" });
+
+async function load() {
+  // read-only, for automated checks: the cards (c.v the viewer once loaded, c.words the word events it has had), whether every card
+  // has been tried (loaded), the line playing (round) and the shared audio element
+  window.__demo = { cards, quality: QUALITY, loaded: false, get round() { return round; }, audio: voiceEl };
+  const lexicon = OpenAvatarViewer.loadLexicon();         // needed once a card gets the line's timings, not to show it: loads alongside the first model
+  const first = loadLine("hello"); loadLine("story");
+  for (const c of cards) {
+    try {
+      const model = await fetchModel(c), next = cards[c.i + 1]; if (next) fetchModel(next);
+      const v = await OpenAvatarViewer.create(c.canvas, {
+        model, pointer: true, background: "#14151a", limits: OpenAvatarViewer.FREE_HEAD,
+        on: {
+              frame: s => { const tx = `${(s.n / 1000).toFixed(0)}k · ${s.fps.toFixed(0)} fps`; if (c.statTx !== tx) { c.statTx = tx; c.stat.textContent = tx; } showFps();   // the text changes once a second
+                if (leader === c.i) { const bp = v.basePose; for (const o of cards) if (o !== c && o.v) o.v.setPose({ yaw: bp.yaw, pitch: bp.pitch, zoom: bp.zoom }); } } }
+      });
+      v.setPose({ zoom: HOME_ZOOM }); c.bin = null;
+      c.v = v; c.msg.hidden = true; onScreen.observe(c.canvas);
+      v.on("word", () => { c.words++; });
+      c.aud = voiceEl;                                      // every card on the one voice: its viewer taps it, it plays once
+      const L = await first; await lexicon;
+      v.attachAudio(voiceEl, { driver: L.timings ? "timed" : "loudness" }); useLine(c, L); if (!round) useVoice(L);   // never switch a line that plays
+      behave(c);
+      c.aud.addEventListener("ended", () => { settle(c); if (c === voice()) { round = null; label(false); } });
+      join(c);                                              // a line already playing: this card joins it where it is
+    } catch (e) { c.msg.textContent = "Could not load: " + e.message; }
+  }
+  window.__demo.loaded = true;
+}
+
+let pending = 0, round = null;                           // round: the line playing now ({ line }), from Play until it ends, stops or switches
+const voice = () => cards.find(c => c.p.id === "iris" && c.aud) || cards.find(c => c.aud);   // Iris's card: the one heard, and the clock the others follow
+const label = on => { $("play").textContent = on ? "Stop" : "Play the line"; };
+const settle = c => { c.touring = false; if (c.tour) c.tour.reset(); if (c.b) c.b.setMood(REST_MOOD); };   // tour moves off, head back to facing you, resting mood
+const stop = () => { clearTimeout(pending); pending = 0; round = null; voiceEl.pause(); for (const c of cards) if (c.b) { c.b.yield(); settle(c); } label(false); };
+const prep = (c, line, at = 0) => { useLine(c, line); c.tour.start(at); c.tour.reset(); c.touring = !!line.tour; if (line.mood) c.b.setMood(line.mood); c.round = round; };
+const speakFrom = (c, line, at) => {                      // speech, cues and the tour from clip time `at` (the voice itself is started by the caller)
+  const a = voiceEl, late = at > 0, ana = anaOf(line);
+  // the line's analysis is shared; a late card gets it as a promise: the behaviour then plans from where the clip is and skips the beats, breaths
+  // and phrase ends already past (instead of firing them all at once); tag cues already past are left out
+  c.b.speak({ pcm: line.pcm || undefined, sampleRate: line.rate, timings: line.timings || undefined, clock: () => heardTime(a, c.v), duration: Number.isFinite(a.duration) ? a.duration : undefined,
+              cues: late ? line.cues.filter(q => q.t - 0.12 > at) : line.cues, ...(ana ? { analysis: late ? Promise.resolve(ana) : ana } : {}) });
+};
+// a card that finishes loading while a line plays joins it at once, on the voice's clock (nothing to seek or re-sync: it is the same element)
+function join(c) {
+  if (!round || pending || voiceEl.paused || c.round === round) return;   // during the thinking beat: the start includes it
+  const line = round.line, at = heardTime(voiceEl, c.v);
+  prep(c, line, at); speakFrom(c, line, at);
+}
+$("play").onclick = async () => {
+  if (!voice()) return;
+  if (pending || !voiceEl.paused) { stop(); return; }
+  const line = await loadLine($("clip").value);
+  round = { line };
+  voiceEl.pause(); useVoice(line); voiceEl.currentTime = 0;
+  for (const c of cards.filter(c => c.v && c.b)) { prep(c, line); c.b.think(); }   // the same short thinking beat as the main page, then they all speak
+  label(true);
+  pending = setTimeout(() => {
+    pending = 0; anaOf(line);
+    for (const c of cards.filter(c => c.v && c.b)) { if (c.round !== round) prep(c, line); speakFrom(c, line, 0); }   // incl. cards that loaded during the beat
+    const pr = voiceEl.play(); if (pr && pr.catch) pr.catch(() => { for (const c of cards) if (c.b) c.b.yield(); round = null; label(false); });
+  }, 700);
+};
+$("reset").onclick = () => { leader = -1; for (const c of cards) if (c.v) { if (c.b) c.b.pauseDirector(3); c.v.setPose({ yaw: 0, pitch: 0, zoom: HOME_ZOOM }, { easeS: 0.12 }); } };
+$("clip").onchange = () => { if (pending || !voiceEl.paused) stop(); };
+addEventListener("keydown", e => { if (e.code === "Space" && !(e.target && /^(INPUT|SELECT|BUTTON|A)$/.test(e.target.tagName))) { e.preventDefault(); $("play").click(); } });
+load();
+</script>
+</body>
+</html>

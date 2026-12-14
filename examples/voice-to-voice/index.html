@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' http: https: ws: wss: blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="dark">
+<title>OpenIris: voice to voice</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-state="off">
+<main class="page">
+  <section class="stage-wrap" aria-label="The avatar">
+    <div id="stage" class="stage" title="Tap to stop the avatar speaking"></div>
+    <div class="pill state" id="state" role="status" aria-live="polite">off</div>
+    <div class="pill user" id="user" data-speaking="false"><span id="user-text">microphone closed</span><span class="meter" aria-hidden="true"><i id="level"></i></span></div>
+    <div class="captions">
+      <p class="bubble you" id="cap-you" aria-live="polite"></p>
+      <p class="bubble" id="cap-her" aria-live="polite"></p>
+      <p class="latency" id="latency"></p>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <h1>Voice to voice</h1>
+    <p class="lede">Talk with the avatar. Everything runs on your own machine: a small audio model hears you and speaks, and a text model writes the answers. Start the two model servers first: the <a href="README.md">README</a> says how.</p>
+
+    <div class="buttons"><button id="start" class="primary" type="button" disabled>Start</button><button id="interrupt" type="button" disabled>Interrupt (Esc)</button></div>
+    <p class="status" id="status" role="status" aria-live="polite">Loading the avatar…</p>
+
+    <label class="field"><span>Mode</span>
+      <select id="mode">
+        <option value="brain">Text model with a voice</option>
+        <option value="realtime">Speech to speech only</option>
+      </select>
+      <small id="mode-note"></small>
+    </label>
+    <div class="row">
+      <label class="field"><span>Avatar</span><select id="avatar"></select></label>
+      <label class="field"><span>Voice</span><select id="voice"><option value="female">female</option><option value="male">male</option></select></label>
+    </div>
+
+    <details id="servers"><summary>Servers</summary>
+      <label class="field" data-for="brain"><span>Audio model (http)</span><input id="lfm3" type="text" spellcheck="false" autocomplete="off"><small>The LFM3-Audio server. The default is this page's own server, which passes <code>/lfm3</code> on when it was started with <code>--proxy</code>.</small></label>
+      <label class="field" data-for="brain"><span>Text model (http)</span><input id="brain" type="text" spellcheck="false" autocomplete="off"><small>Any OpenAI-style chat server (<code>/v1/chat/completions</code>). The default is <code>/brain</code> on this page's own server.</small></label>
+      <div class="row" data-for="brain">
+        <label class="field"><span>Text model name (optional)</span><input id="model" type="text" spellcheck="false" autocomplete="off"></label>
+        <label class="field"><span>API key (optional)</span><input id="key" type="password" autocomplete="off" spellcheck="false"><small>Kept in this tab's memory only.</small></label>
+      </div>
+      <label class="field" data-for="realtime"><span>Audio model (WebSocket)</span><input id="realtime" type="text" spellcheck="false" autocomplete="off"><small>The LFM3-Audio server's <code>/v1/realtime</code>, reached directly: the page's own server does not pass WebSockets on.</small></label>
+    </details>
+    <details><summary>Options</summary>
+      <div class="row">
+        <label class="field"><span>Turn ends after (ms of silence)</span><input id="silence" type="number" min="200" max="2000" step="50" value="600"></label>
+        <label class="field"><span>Mouth</span><select id="mouth"><option value="visemes">shapes from the audio</option><option value="loudness">loudness only</option></select></label>
+      </div>
+      <label class="check"><input id="bargein" type="checkbox" checked><span>Interrupt by voice<small>Speaking over the avatar stops it. On loudspeakers you have to talk for about 0.4 s, clearly louder than its voice is at your microphone. Headphones are surest; Esc and a tap always work.</small></span></label>
+      <label class="check" data-for="brain"><input id="think" type="checkbox"><span>Let the text model think before it answers<small>Better answers to hard questions and a longer wait. A holding line covers the wait.</small></span></label>
+    </details>
+    <details><summary>Persona (the system prompt)</summary><textarea id="instructions" spellcheck="false" aria-label="The system prompt"></textarea></details>
+    <details open><summary>Latency per turn (ms)</summary>
+      <table id="turns"><thead><tr><th>turn</th><th>speech end → audio</th><th>turn decision</th><th>model</th><th>playout</th></tr></thead><tbody></tbody></table>
+    </details>
+    <details><summary>Log</summary><pre class="log" id="log"></pre></details>
+  </aside>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

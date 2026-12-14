@@ -1,0 +1,14 @@
+{
+  "name": "openiris",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Talking avatars for the browser: a viewer, six models, an integration guide and examples.",
+  "license": "Apache-2.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "serve": "node scripts/serve.mjs --base /",
+    "test": "node --test --test-concurrency=1 \"tests/*.test.mjs\""
+  },
+  "devDependencies": { "playwright": "1.61.0" }
+}

@@ -1,0 +1,78 @@
+# OpenIris
+
+Talking avatars for the browser. A photoreal head that speaks with your audio, drawn live with WebGL 2 from one JavaScript
+module and one model file.
+
+<table>
+<tr>
+<td align="center" width="16%"><a href="media/samples/iris.webm"><img src="media/samples/iris.webp" width="140" alt="Iris speaking"></a><br><b>Iris</b></td>
+<td align="center" width="16%"><a href="media/samples/sofia.webm"><img src="media/samples/sofia.webp" width="140" alt="Sofia speaking"></a><br><b>Sofia</b></td>
+<td align="center" width="16%"><a href="media/samples/marcus.webm"><img src="media/samples/marcus.webp" width="140" alt="Marcus speaking"></a><br><b>Marcus</b></td>
+<td align="center" width="16%"><a href="media/samples/nova.webm"><img src="media/samples/nova.webp" width="140" alt="Nova speaking"></a><br><b>Nova</b></td>
+<td align="center" width="16%"><a href="media/samples/nami.webm"><img src="media/samples/nami.webp" width="140" alt="Nami speaking"></a><br><b>Nami</b></td>
+<td align="center" width="16%"><a href="media/samples/iris-360.webm"><img src="media/samples/iris-360.webp" width="140" alt="Iris seen from every side"></a><br><b>Iris, 360°</b></td>
+</tr>
+</table>
+
+<sub>Recorded from the viewer in this repository. Click an avatar to hear it (a short WebM with sound).</sub>
+
+- **One module, one model file.** No build step, no dependencies, no server of its own. It runs in any browser with WebGL 2,
+  phones included.
+- **Lip sync from your audio.** Give it per-character timings from your speech service, or only the sound, or a microphone.
+- **Alive between lines.** Breathing, blinks, gaze, head motion, a thinking look, and expressions a language model can ask
+  for in its text: `[smile]`, `[brow]`, `[thinks]`.
+- **Six models, three sizes each.** About 48 MB, 28 MB and 4 MB, so a phone can load one quickly. One model can be viewed
+  from every side.
+- **Yours to use.** Code under Apache-2.0, models under CC BY 4.0. Every avatar is a fictional character.
+
+## Start
+
+```sh
+git clone https://github.com/mblakemore/OpenIris.git && cd OpenIris
+npm run serve                 # http://127.0.0.1:8787/   (Node 22 or later; nothing to install)
+```
+
+Open `http://127.0.0.1:8787/examples/basic/`. Any static file server works as well.
+
+## Add it to your project
+
+**[The integration guide](docs/INTEGRATION.md)** covers everything: the minimal page, driving the mouth, the viewer's
+options and methods, the behaviour module, speech, phones, a checklist and troubleshooting.
+
+The short version: copy `viewer/` and one folder from `avatars/` into your site, then start from
+[`examples/basic/minimal.html`](examples/basic/minimal.html).
+
+## Examples
+
+Each folder has its own README with the steps and what was tested.
+
+| Example | What it shows |
+|---|---|
+| [`examples/basic/`](examples/basic/) | **The demo.** Drag her head, hear her speak, a guided tour of her expressions, all five avatars, and a grid that drives them with one voice. `minimal.html` is the page to copy. |
+| [`examples/hologram/`](examples/hologram/) | **A hologram on your phone.** The 360° model shown four ways for a clear plastic pyramid standing on the screen. A cutting template is included. |
+| [`examples/agent-server/`](examples/agent-server/) | **A voice for any agent.** A small local server: your agent posts a line and she says it; what you say or type comes back as events. |
+| [`examples/agent-py/`](examples/agent-py/) | The same for [agent.py](https://github.com/mblakemore/agent): a `say` tool, turn hooks and an event monitor. |
+| [`examples/claude-code/`](examples/claude-code/) | The same for Claude Code: hooks that show her thinking, and commands to speak and listen. |
+| [`examples/fillers/`](examples/fillers/) | **Filler clips.** A short recorded "Sure, one moment." when the agent needs a few seconds, so the person knows they were heard. |
+| [`examples/voice-to-voice/`](examples/voice-to-voice/) | **Spoken conversation on your own machine.** A small audio model listens and speaks, Qwen 4 on llama.cpp thinks, and you can talk over her. |
+
+## What is in the repository
+
+| Folder | |
+|---|---|
+| `viewer/` | The viewer, the behaviour module and the aligner (text and audio to timings). |
+| `avatars/` | The six models, a catalogue of them, and where each comes from ([`avatars/PROVENANCE.md`](avatars/PROVENANCE.md)). |
+| `media/samples/` | A recorded line for each avatar, with timings. |
+| `docs/` | The integration guide. |
+| `examples/` | The examples above. |
+| `tests/` | Browser tests for the examples: `npm install`, `npx playwright install chromium`, `npm test`. |
+
+## Licence
+
+- **Code:** Apache-2.0 (`LICENSE`, `NOTICE`).
+- **Models, recordings and documentation:** CC BY 4.0 (`avatars/LICENSE`). Credit, with the avatar's own name:
+  `"Iris" avatar by Mike Blakemore, from OpenIris (https://github.com/mblakemore/OpenIris), CC BY 4.0`.
+- The viewer includes ports of two AMD FidelityFX shaders (MIT) and uses the CMU Pronouncing Dictionary (BSD-2-Clause);
+  both are described in `NOTICE`.
+
+The avatars are fictional characters. Please do not present one as a real person.

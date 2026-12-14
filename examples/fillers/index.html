@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenIris: filler clips while an agent works</title>
+<link rel="stylesheet" href="../agent-server/page.css">
+<style>
+  .row { display: flex; align-items: center; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
+  .row input[type=range] { flex: 1; min-width: 120px; padding: 0; }
+  .row input[type=checkbox] { padding: 0; }
+  #examples button { font-size: 13px; padding: 4px 8px; }
+  #log { margin: 10px 0 0; padding: 8px 10px; min-height: 6.5em; background: #1b1d24; border-radius: 6px; font: 12.5px/1.5 ui-monospace, monospace; white-space: pre-wrap; color: #c9cbd6; }
+</style>
+<body>
+<main>
+  <header>
+    <strong>Filler clips</strong>
+    <span id="status" role="status">Loading…</span>
+  </header>
+
+  <div id="stage">
+    <canvas id="canvas"></canvas>
+    <button id="start" disabled>Start</button>
+  </div>
+
+  <p id="heard" class="line"></p>
+  <p id="caption" class="line" aria-live="polite"></p>
+
+  <!-- There is no agent here. A timer plays one: it "replies" this long after your line. -->
+  <div class="row">
+    <label for="delay">Pretend agent replies after</label>
+    <input id="delay" type="range" min="0" max="20" step="0.5" value="5">
+    <output id="delayout" for="delay">5 s</output>
+  </div>
+  <div class="row"><label><input id="on" type="checkbox" checked> Filler on</label></div>
+
+  <form id="type">
+    <input id="text" autocomplete="off" placeholder="Say something to the pretend agent…" aria-label="Say something to the pretend agent" disabled>
+    <button id="send" disabled>Send</button>
+  </form>
+  <div class="row" id="examples">
+    <button type="button" disabled>Can you check why the build failed?</button>
+    <button type="button" disabled>My flight got cancelled and I'm worried. What now?</button>
+    <button type="button" disabled>Thanks!</button>
+  </div>
+
+  <pre id="log" aria-label="What happened, and when"></pre>
+  <p class="note">The voice is your browser's own, so the lip sync is approximate. With clips rendered in the avatar's voice the method sounds as it should: see the README.</p>
+</main>
+<audio id="voice" preload="auto"></audio>
+<script type="module" src="demo.js"></script>
+</body>
+</html>

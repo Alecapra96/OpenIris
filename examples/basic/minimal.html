@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenIris: minimal page</title>
+<body style="margin:0; padding:16px; background:#14151a; color:#ececf2; font:15px/1.45 system-ui,sans-serif; text-align:center">
+<!-- One canvas per viewer. Give its box the model's shape (704:793), or the picture is letterboxed. -->
+<canvas id="avatar" style="width:min(440px,100%); aspect-ratio:704/793; touch-action:none"></canvas>
+<p id="caption" style="min-height:3em; margin:8px auto; max-width:440px">Loading…</p>
+<button id="play" disabled style="font:inherit; padding:8px 18px">Play</button>
+<!-- One audio element for the whole page: change its src for other clips, never make a second element. -->
+<audio id="voice" src="../../media/samples/iris.wav" preload="auto"></audio>
+
+<script type="module">
+// The viewer draws the avatar and moves the mouth. The behaviour module adds life: breathing, blinks, gaze, expressions.
+import { OpenAvatarViewer } from "../../viewer/openavatar-viewer.js";
+import { createBehaviour, parseTags, anchorCues } from "../../viewer/openavatar-behaviour.js";
+
+const caption = document.getElementById("caption"), play = document.getElementById("play"), audio = document.getElementById("voice");
+// Model size: full (about 48 MB), small (about 28 MB) or tiny (about 4 MB). ?quality=tiny in the address picks another.
+const quality = new URLSearchParams(location.search).get("quality") || "small";
+
+// 1. Load the model. "progress" must be passed here: create() only returns once the download is done.
+const viewer = await OpenAvatarViewer.create(document.getElementById("avatar"), {
+  modelUrl: `../../avatars/iris/${quality}.bin`,
+  background: "#14151a",                    // any CSS colour: match your page
+  pointer: true,                            // drag to turn the head, scroll or pinch to zoom
+  on: { progress: f => { caption.textContent = `Loading ${Math.round(f * 100)}%`; } },
+}).catch(e => { caption.textContent = "Could not load the avatar: " + e.message; throw e; });   // e.code: "webgl2", "http", "format", ...
+await OpenAvatarViewer.loadLexicon();       // optional pronouncing dictionary: better lip shapes
+
+// 2. Give her life between lines.
+const behaviour = createBehaviour(viewer, { persona: { seed: 1 } });   // the seed fixes her habits
+behaviour.setDirector(true);                // idle: look around, shift posture, a passing smile
+
+// 3. The clip: a sound file plus { text, timings }, one { char, start, end } (seconds) for every character of the text.
+const clip = await (await fetch("../../media/samples/iris.json")).json();
+// The same line as a language model would write it. The tags become expressions on the words they sit next to.
+const { text, tags } = parseTags("Hello, [smile] I'm Iris. I'm an assistant with a face, and I run in a browser tab. Speak or type, [brow] and I'll answer out loud. [smile]");
+const cues = text === clip.text ? anchorCues(tags, clip.timings) : [];
+const words = clip.text.split(" ");
+const state = window.__demo = { viewer, words: 0 };   // for the automated test
+
+// 4. Captions: the viewer says when each word starts.
+viewer.on("word", e => { state.words++; caption.textContent = words.slice(0, e.index + 1).join(" "); });
+
+// 5. Play. Attach the audio inside the click: browsers only start sound from a user gesture.
+play.onclick = async () => {
+  viewer.attachAudio(audio, { driver: "timed" });        // the mouth follows this element's clock
+  viewer.setDriver("timed", { timings: clip.timings }); viewer.setTrack({ timings: clip.timings });
+  audio.currentTime = 0; caption.textContent = "";
+  // Head motion and expressions run on the time you hear: the element's clock minus the viewer's output delay.
+  behaviour.speak({ timings: clip.timings, cues, clock: () => Math.max(0, audio.currentTime - viewer.audioLatency) });
+  try { await audio.play(); } catch { caption.textContent = "The browser blocked the sound. Press Play again."; }
+};
+caption.textContent = "Press Play."; play.disabled = false;
+addEventListener("pagehide", () => { behaviour.destroy(); viewer.destroy(); });   // release the WebGL context
+</script>
+</body>
+</html>

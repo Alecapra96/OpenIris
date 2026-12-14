@@ -1,0 +1,10 @@
+{
+  "note": "The lines the avatars speak in the samples. `lines.<id>` is the line as a language model would write it, with expression tags. <id>.wav and <id>.json are that line in the avatar's voice with per-character timings; <id>.webm and <id>.webp are recordings of the avatar saying it (scripts/make-samples.mjs).",
+  "lines": {
+    "iris": "Hello, [smile] I'm Iris. I'm an assistant with a face, and I run in a browser tab. Speak or type, [brow] and I'll answer out loud. [smile]",
+    "sofia": "Hi, [warm] I'm Sofia. Ask me how something works, [curious] and I'll explain it in plain words, one step at a time. [smile]",
+    "marcus": "I'm Marcus. [smile] I keep things short, and I'll tell you when I don't know. [wink] It saves us both some time.",
+    "nova": "I am Nova, [smile] an android. I'm precise and I'm curious about people. [brow] I'm also told I'm funny, for a machine.",
+    "nami": "Hello, [warm] I'm Nami, a water spirit. There's no hurry here. [smile] Tell me what's on your mind, and we'll drift through it together."
+  }
+}

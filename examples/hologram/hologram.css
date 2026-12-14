@@ -1,0 +1,54 @@
+/* Hologram page: black screen, four views, a start card, a help card and a small control panel that hides itself. */
+:root { --fg: #e8e8ee; --mut: #a0a0b0; --line: #3a3a46; --acc: #7aa2ff; --err: #ff8a80; --panel: rgba(16, 16, 22, .94); }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }   /* the rules below set display on things the script hides */
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #000; color: var(--fg);
+  font: 15px/1.4 system-ui, sans-serif; -webkit-user-select: none; user-select: none; touch-action: manipulation; overscroll-behavior: none; }
+body { height: 100dvh; }
+#screen { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; background: #000; }
+/* the viewer's own canvas: never seen, its picture is copied into #screen */
+#renderHost { position: fixed; left: 0; top: 0; visibility: hidden; pointer-events: none; width: 256px; height: 256px; }
+
+#start, #help { position: fixed; inset: 0; display: grid; place-items: center; background: #000;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+#start { z-index: 30; }
+#help { z-index: 40; background: rgba(0, 0, 0, .92); }
+.card { max-width: 26rem; text-align: center; max-height: 100%; overflow: auto; }
+.card h1, .card h2 { font-size: 20px; margin: 0 0 8px; font-weight: 600; }
+#help .card { text-align: left; background: #101015; border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+#help ol { margin: 0 0 14px; padding-left: 1.3em; }
+#help li { margin: 6px 0; }
+#help a { color: var(--acc); }
+#startBtn { font-size: 20px; padding: 16px 36px; margin: 12px 0; border-radius: 12px; }
+
+#hint { position: fixed; left: 50%; top: max(10px, env(safe-area-inset-top)); transform: translateX(-50%); z-index: 5; color: #8a8aa0; font-size: 13px;
+  transition: opacity 1s; pointer-events: none; }
+#hint.gone { opacity: 0; }
+
+#panel { position: fixed; z-index: 20; left: 50%; transform: translateX(-50%); width: min(44rem, calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  bottom: max(8px, env(safe-area-inset-bottom)); max-height: calc(100dvh - 16px - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+  overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 8px 14px; }
+/* while a slider is moved: only that slider stays visible, the pictures show through */
+#panel { transition: background-color .15s, border-color .15s; }
+#panel.adjusting { background: transparent; border-color: transparent; }
+#panel.adjusting .row, #panel.adjusting .status, #panel.adjusting .slider:not(:focus-within):not(:active) { opacity: .08; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+.grid .wide { grid-column: 1 / -1; }
+@media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+.row { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 4px 0; }
+.slider { display: grid; grid-template-columns: 84px 1fr 52px; gap: 8px; align-items: center; margin: 2px 0; }
+.slider output { text-align: right; font-variant-numeric: tabular-nums; color: var(--mut); font-size: 13px; }
+input[type=range] { width: 100%; accent-color: var(--acc); min-height: 30px; }
+select { background: #101015; color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; max-width: 100%; min-height: 40px; }
+#clip { flex: 1 1 8rem; min-width: 0; }
+button { font: inherit; color: var(--fg); background: #1b1b24; border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; min-height: 40px; cursor: pointer; }
+button.primary { background: #26407f; border-color: var(--acc); }
+button.link { background: none; border: 0; color: var(--acc); text-decoration: underline; min-height: 32px; padding: 4px 8px; }
+button[aria-pressed=true] { border-color: var(--acc); background: #26407f; }
+button:disabled { opacity: .45; }
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+.chk { display: inline-flex; gap: 6px; align-items: center; min-height: 36px; }
+.chk input { width: 20px; height: 20px; accent-color: var(--acc); }
+.status { min-height: 1.4em; margin: 0; color: var(--mut); font-size: 13px; }
+.status.err { color: var(--err); }
+.small { font-size: 12.5px; color: var(--mut); margin: 6px 0; }

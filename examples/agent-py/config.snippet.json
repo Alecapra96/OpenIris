@@ -1,0 +1,11 @@
+{
+  "tools": {
+    "core": ["say", "monitor"]
+  },
+  "preferences": {
+    "turn_hooks": {
+      "start": "python3 .agent/voice/agent_state.py thinking",
+      "end": "python3 .agent/voice/agent_state.py idle"
+    }
+  }
+}

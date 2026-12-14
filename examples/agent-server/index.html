@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenIris: an avatar for your agent</title>
+<link rel="stylesheet" href="page.css">
+<body>
+<main>
+  <header>
+    <label>Avatar <select id="avatar"></select></label>
+    <span id="status" role="status">Loading…</span>
+  </header>
+
+  <div id="stage">
+    <canvas id="canvas"></canvas>
+    <!-- Browsers only start sound after a click, so everything waits for this button. -->
+    <button id="start" disabled>Start</button>
+  </div>
+
+  <p id="heard" class="line" aria-label="What you said"></p>
+  <p id="caption" class="line" aria-live="polite" aria-label="What the avatar says"></p>
+
+  <form id="type">
+    <input id="text" autocomplete="off" placeholder="Type to the agent…" aria-label="Type to the agent" disabled>
+    <button id="send" disabled>Send</button>
+    <button id="mic" type="button" disabled aria-pressed="false" title="Speak instead of typing">Mic</button>
+    <button id="stop" type="button" disabled title="Stop the avatar speaking">Stop</button>
+  </form>
+  <p class="note" id="micnote" hidden>
+    The microphone uses the browser's speech recognition. In Chrome this sends your audio to the browser vendor's servers.
+    <label><input type="checkbox" id="headphones"> I'm on headphones: let me interrupt by voice</label>
+  </p>
+</main>
+<!-- One audio element for the whole page: every line is played through it. -->
+<audio id="voice" preload="auto"></audio>
+<script type="module" src="page.js"></script>
+</body>
+</html>

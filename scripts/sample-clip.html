@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>sample clip</title>
+<!-- Used by scripts/make-samples.mjs only: one avatar says one recorded line while the page records the canvas and the sound.
+     ?model= (relative to this page) ?clip= (path without extension: .wav and .json) ?zoom= ?seed= -->
+<style>html, body { margin: 0; height: 100%; background: #0f1013; } canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }</style>
+<canvas id="c"></canvas>
+<script type="module">
+import { OpenAvatarViewer } from "../viewer/openavatar-viewer.js";
+import { createBehaviour, parseTags, anchorCues } from "../viewer/openavatar-behaviour.js";
+const q = new URLSearchParams(location.search), clip = window.__clip = { ready: false, error: null };
+try {
+  const canvas = document.getElementById("c");
+  const viewer = await OpenAvatarViewer.create(canvas, { modelUrl: new URL(q.get("model"), import.meta.url).href, pointer: false, background: "#0f1013", limits: OpenAvatarViewer.FREE_HEAD });
+  const orbit = q.get("orbit") === "1" && viewer.orbitLimits && viewer.orbitLimits.full;   // the 360 model: one slow lap while it speaks
+  viewer.setPose({ zoom: Number(q.get("zoom")) || 1.45 });
+  const behaviour = orbit ? null : createBehaviour(viewer, { persona: { seed: Number(q.get("seed")) || 1 } });
+  const base = new URL(q.get("clip"), import.meta.url).href;
+  const { text, timings } = await (await fetch(base + ".json")).json();
+  const ctx = new AudioContext(), buffer = await ctx.decodeAudioData(await (await fetch(base + ".wav")).arrayBuffer());
+  await new Promise(r => setTimeout(r, 2500));                       // the first frames and the idle motion settle
+  const gl = document.createElement("canvas").getContext("webgl2"), ext = gl && gl.getExtension("WEBGL_debug_renderer_info");
+  clip.gl = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : "unknown";
+
+  /** Says the line once. Returns the recording (WebM, base64) and, with frames > 0, that many pictures a second (WebP, base64). */
+  clip.record = async ({ tagged, lead = 0.5, tail = 0.9, frames = 0, frameWidth = 360, bitrate = 1_400_000 }) => {
+    await ctx.resume();
+    const out = ctx.createMediaStreamDestination(), source = ctx.createBufferSource(); source.buffer = buffer; source.connect(out);
+    const video = canvas.captureStream(30), stream = new MediaStream([...video.getVideoTracks(), ...out.stream.getAudioTracks()]);
+    const type = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus"].find(t => MediaRecorder.isTypeSupported(t));
+    const recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: bitrate, audioBitsPerSecond: 64_000 }), parts = [];
+    recorder.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
+    const stopped = new Promise(r => { recorder.onstop = r; });
+    // The pictures: the same stream, drawn small at a steady rate.
+    const shots = [], eye = Object.assign(document.createElement("video"), { srcObject: video, muted: true }); await eye.play();
+    const small = Object.assign(document.createElement("canvas"), { width: frameWidth, height: Math.round(frameWidth * canvas.height / canvas.width) }), g = small.getContext("2d");
+    recorder.start(200);
+    const startTime = ctx.currentTime + lead, total = lead + buffer.duration + tail;
+    // The recording carries the node's own signal, so nothing lies between the clock and what is recorded: lookahead 0.
+    viewer.attachAudio(source, { driver: "timed", startTime, lookahead: 0 });
+    viewer.setTrack({ timings });
+    if (orbit) { const lap = t => { const t1 = ctx.currentTime - (startTime - lead); viewer.setPose({ orbit: 2 * Math.PI * Math.min(1, t1 / total) }); if (t1 < total) requestAnimationFrame(lap); }; requestAnimationFrame(lap); }
+    else behaviour.speak({ pcm: buffer.getChannelData(0), sampleRate: buffer.sampleRate, timings, cues: anchorCues(parseTags(tagged).tags, timings), clock: () => ctx.currentTime - startTime });
+    source.start(startTime);
+    const t0 = ctx.currentTime;
+    if (frames > 0) await new Promise(done => { let n = 0; const tick = () => { const t = ctx.currentTime - t0; if (t >= total) return done(); if (t >= n / frames) { g.drawImage(eye, 0, 0, small.width, small.height); shots.push(small.toDataURL("image/webp", 0.92).split(",")[1]); n++; } setTimeout(tick, 10); }; tick(); });
+    else await new Promise(r => setTimeout(r, total * 1000));
+    recorder.stop(); await stopped;
+    const bytes = new Uint8Array(await new Blob(parts, { type }).arrayBuffer()); let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return { type, seconds: total, webm: btoa(s), shots, text };
+  };
+  clip.ready = true;
+} catch (e) { clip.error = String(e && e.stack || e); }
+</script>

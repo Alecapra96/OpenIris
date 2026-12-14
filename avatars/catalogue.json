@@ -1,0 +1,136 @@
+{
+  "note": "The avatars in this repository. Paths are relative to this file. `bytes` and `sha256` describe each model file. `orbit: true` marks a model that can be viewed from every side. `sampleVoice` is the Kokoro voice used for the recordings in media/samples/.",
+  "avatars": [
+    {
+      "id": "iris",
+      "name": "Iris",
+      "about": "Warm and curious, with a little dry humour.",
+      "files": {
+        "full": "iris/full.bin",
+        "small": "iris/small.bin",
+        "tiny": "iris/tiny.bin"
+      },
+      "bytes": {
+        "full": 47654334,
+        "small": 27890417,
+        "tiny": 4163633
+      },
+      "sha256": {
+        "full": "2959e248d6661ead147e5f6b55175bd8a6020ca471269b581eab7d15df484833",
+        "small": "7244426f700ce3757279293712e4a7646336922a0f6845168a16eaea67c81cdf",
+        "tiny": "ccc5ddd24d1b30a792f0d226f7a7d3a724367c65b8ae34e9a4c63e03638dba93"
+      },
+      "poster": "iris/poster.webp",
+      "sampleVoice": "af_heart"
+    },
+    {
+      "id": "sofia",
+      "name": "Sofia",
+      "about": "Bright and encouraging, fond of a clear explanation.",
+      "files": {
+        "full": "sofia/full.bin",
+        "small": "sofia/small.bin",
+        "tiny": "sofia/tiny.bin"
+      },
+      "bytes": {
+        "full": 46807782,
+        "small": 27709691,
+        "tiny": 4163211
+      },
+      "sha256": {
+        "full": "96ee9c93062596214c18ea645c519f77789d705ebd8edb7e5116ed4c3f36b787",
+        "small": "9e2252848181fc9b57813d76711160dfdc3cef63469c73e50a941c929ab6e186",
+        "tiny": "82ef96e38cef524cb65eed74a8fcc246afceaccf4179495001b69fd2e41ac2fa"
+      },
+      "poster": "sofia/poster.webp",
+      "sampleVoice": "af_bella"
+    },
+    {
+      "id": "marcus",
+      "name": "Marcus",
+      "about": "Calm and steady, with an easy, understated humour.",
+      "files": {
+        "full": "marcus/full.bin",
+        "small": "marcus/small.bin",
+        "tiny": "marcus/tiny.bin"
+      },
+      "bytes": {
+        "full": 48661253,
+        "small": 27960672,
+        "tiny": 4163600
+      },
+      "sha256": {
+        "full": "41693a09c84baa6882e3a97611fd86440a5b83b1123c63b0d3b60a8e4b8af12c",
+        "small": "54e2aaa21c6ccc6c80c74c64762df3793bee2ebc96159f853898a9945ef97ce3",
+        "tiny": "9e5e3f795924be5a0d95e7dcb2541d18b0424b8a68325ac5bceb1b95f2fb05ab"
+      },
+      "poster": "marcus/poster.webp",
+      "sampleVoice": "am_michael"
+    },
+    {
+      "id": "nova",
+      "name": "Nova",
+      "about": "An android: precise, curious about people, quietly funny.",
+      "files": {
+        "full": "nova/full.bin",
+        "small": "nova/small.bin",
+        "tiny": "nova/tiny.bin"
+      },
+      "bytes": {
+        "full": 44525459,
+        "small": 27691864,
+        "tiny": 4162956
+      },
+      "sha256": {
+        "full": "6c1644757450ea55a911021a1bd8ac2cc716032a8d9f2b27e05ecf739a8044e8",
+        "small": "299978e92c0c5a63935e2672117b3238d27ac1dee3302f5ba2fd52f81110a3aa",
+        "tiny": "5d3f21427e94766c5b3837bf6d9d9e65d9e4ceb8f67d3c51def49d3ac8ab1dc8"
+      },
+      "poster": "nova/poster.webp",
+      "sampleVoice": "af_nova"
+    },
+    {
+      "id": "nami",
+      "name": "Nami",
+      "about": "A water spirit: serene, gentle and a little playful.",
+      "files": {
+        "full": "nami/full.bin",
+        "small": "nami/small.bin",
+        "tiny": "nami/tiny.bin"
+      },
+      "bytes": {
+        "full": 48085707,
+        "small": 28126206,
+        "tiny": 4163346
+      },
+      "sha256": {
+        "full": "4fe5aa27001ae8f89304d43740caa8b364032dc304f6d60bd96509b231411a6d",
+        "small": "53e89612157688c0c2ecad9c9a15c24543003b927a7cd5371b0320c5688ef7c5",
+        "tiny": "3908e5d2e5b7dad90d836448a036afc1e87b9794ca36730423a3e96281b144b0"
+      },
+      "poster": "nami/poster.webp",
+      "sampleVoice": "af_river"
+    },
+    {
+      "id": "iris-360",
+      "name": "Iris, 360°",
+      "about": "Iris seen from every side. A softer face; speech and gaze only.",
+      "orbit": true,
+      "files": {
+        "full": "iris-360/full.bin",
+        "small": "iris-360/small.bin",
+        "tiny": "iris-360/tiny.bin"
+      },
+      "bytes": {
+        "full": 56466687,
+        "small": 35218227,
+        "tiny": 2300498
+      },
+      "sha256": {
+        "full": "60f33fc86e82f687a8b8b3d54f245d0517eb1091af6beec185dbdabccd9ca326",
+        "small": "29b6f651eab38203b30996a848e183fea1b1b0503ae29e146b0b2a3fb828ce5f",
+        "tiny": "a0710892ab9cb851647046bfdd3738da0d32746b2db91410883941d27c528c2c"
+      }
+    }
+  ]
+}

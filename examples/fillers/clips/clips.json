@@ -1,0 +1,9 @@
+{
+  "note": "The filler clips: what each one says. letter A = plain acknowledgement, S = soft (bad news), null = the 'still working' line. Render them in your avatar's voice with make-clips.mjs; a clip whose text or voice changed is not played until it is rendered again.",
+  "clips": [
+    { "id": "ack1", "letter": "A", "text": "Sure, one moment." },
+    { "id": "ack2", "letter": "A", "text": "Okay, give me a second." },
+    { "id": "soft", "letter": "S", "text": "Oh no. Give me a moment." },
+    { "id": "still", "letter": null, "text": "Still on it." }
+  ]
+}
