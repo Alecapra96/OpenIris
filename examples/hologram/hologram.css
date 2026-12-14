@@ -18,7 +18,7 @@ body { height: 100dvh; }
 #help .card { text-align: left; background: #101015; border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
 #help ol { margin: 0 0 14px; padding-left: 1.3em; }
 #help li { margin: 6px 0; }
-#help a { color: var(--acc); }
+#help a, .card a { color: var(--acc); }
 #startBtn { font-size: 20px; padding: 16px 36px; margin: 12px 0; border-radius: 12px; }
 
 #hint { position: fixed; left: 50%; top: max(10px, env(safe-area-inset-top)); transform: translateX(-50%); z-index: 5; color: #8a8aa0; font-size: 13px;
