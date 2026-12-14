@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenIris: talking avatars for the browser</title>
+<meta name="description" content="A photoreal talking head for the browser: one JavaScript module and one model file. Live demos.">
+<style>
+  html { background: #0f1013; color: #ececf2; font: 16px/1.55 system-ui, sans-serif; }
+  body { margin: 0 auto; max-width: 980px; padding: 32px 20px 56px; }
+  h1 { font-size: 30px; margin: 0 0 4px; } h2 { font-size: 18px; margin: 36px 0 10px; }
+  p { color: #b9bbc8; margin: 6px 0; max-width: 62ch; } a { color: #8fb0ff; }
+  .faces { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 22px 0 6px; }
+  .faces a { display: block; text-align: center; text-decoration: none; color: #ececf2; font-size: 14px; }
+  .faces img { display: block; width: 100%; height: auto; border-radius: 10px; background: #0b0c0f; }
+  .faces span { display: block; margin-top: 4px; }
+  ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+  li { border: 1px solid #262833; border-radius: 12px; padding: 12px 16px; background: #15171d; }
+  li a { font-weight: 600; font-size: 17px; text-decoration: none; } li a:hover { text-decoration: underline; }
+  li p { margin: 2px 0 0; font-size: 14.5px; } small { color: #8b8d9b; }
+</style>
+</head>
+<body>
+<h1>OpenIris</h1>
+<p>Talking avatars for the browser. A photoreal head that speaks with your audio, drawn live with WebGL 2 from one JavaScript module and one model file.</p>
+<div class="faces"><a href="media/samples/iris.webm"><img src="media/samples/iris.webp" alt="Iris speaking" width="150" height="188"><span>Iris</span></a><a href="media/samples/sofia.webm"><img src="media/samples/sofia.webp" alt="Sofia speaking" width="150" height="188"><span>Sofia</span></a><a href="media/samples/marcus.webm"><img src="media/samples/marcus.webp" alt="Marcus speaking" width="150" height="188"><span>Marcus</span></a><a href="media/samples/nova.webm"><img src="media/samples/nova.webp" alt="Nova speaking" width="150" height="188"><span>Nova</span></a><a href="media/samples/nami.webm"><img src="media/samples/nami.webp" alt="Nami speaking" width="150" height="188"><span>Nami</span></a><a href="media/samples/iris-360.webm"><img src="media/samples/iris-360.webp" alt="Iris, 360° speaking" width="150" height="188"><span>Iris, 360°</span></a></div>
+<p><small>Recorded from the viewer. Click one to hear it.</small></p>
+
+<h2>Try it here</h2>
+<ul>
+  <li><a href="examples/basic/">The demo</a><p>Drag her head, hear her speak, take a guided tour of her expressions, and switch between the five avatars.</p></li>
+  <li><a href="examples/basic/grid.html">All five at once</a><p>Five avatars side by side, driven by one voice.</p></li>
+  <li><a href="examples/hologram/">Hologram for your phone</a><p>The 360° model shown four ways for a clear plastic pyramid standing on the screen. Open it on a phone.</p></li>
+  <li><a href="examples/fillers/">Filler clips</a><p>A short "Sure, one moment." while a slow agent is still working, so you know you were heard.</p></li>
+  <li><a href="examples/basic/minimal.html">The minimal page</a><p>One canvas, one model, one clip. The page to copy.</p></li>
+</ul>
+
+<h2>Run on your own machine</h2>
+<ul>
+  <li><a href="https://github.com/mblakemore/OpenIris/tree/main/examples/agent-server#readme">A voice for your agent</a><p>A small local server: your agent posts a line and she says it. With set-ups for <a href="https://github.com/mblakemore/OpenIris/tree/main/examples/agent-py#readme">agent.py</a> and <a href="https://github.com/mblakemore/OpenIris/tree/main/examples/claude-code#readme">Claude Code</a>.</p></li>
+  <li><a href="https://github.com/mblakemore/OpenIris/tree/main/examples/voice-to-voice#readme">Spoken conversation with local models</a><p>A small audio model listens and speaks, Qwen 4 on llama.cpp thinks, and you can talk over her.</p></li>
+</ul>
+
+<h2>Use it</h2>
+<p><a href="https://github.com/mblakemore/OpenIris/blob/main/docs/INTEGRATION.md">The integration guide</a> · <a href="https://github.com/mblakemore/OpenIris">Source on GitHub</a></p>
+<p><small>Code under Apache-2.0, models under CC BY 4.0. Every avatar is a fictional character.</small></p>
+</body>
+</html>

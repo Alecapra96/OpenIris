@@ -29,7 +29,7 @@ jobs:
       - name: Collect what a browser needs
         run: |
           mkdir _site
-          cp -r viewer avatars media examples docs README.md LICENSE NOTICE _site/
+          cp -r index.html viewer avatars media examples docs README.md LICENSE NOTICE _site/
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:

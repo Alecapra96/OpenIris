@@ -55,7 +55,8 @@ let events;
 function connect() {
   events = new EventSource(withToken(API + "page/events"));
   events.onmessage = e => { const m = JSON.parse(e.data); handlers[m.type]?.(m); };
-  events.onerror = () => { if (live) status("Lost the server, trying again…"); };   // EventSource reconnects by itself
+  // EventSource reconnects by itself. Never connected at all: the page was opened without its server (a static copy, for example).
+  events.onerror = () => status(live ? "Lost the server, trying again…" : "No voice server here. Run: node examples/agent-server/server.mjs");
 }
 
 $("start").onclick = () => {
