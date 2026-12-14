@@ -21,7 +21,7 @@ agents working on their behalf. Every path is relative to the root of this repos
 - [Keep the files current](#keep-the-files-current)
 - [Checklist before you say it works](#checklist-before-you-say-it-works)
 - [Troubleshooting](#troubleshooting)
-- [Licence and credit](#licence-and-credit)
+- [License and credit](#license-and-credit)
 - [How this guide was tested](#how-this-guide-was-tested)
 
 ## Quick start
@@ -43,7 +43,7 @@ Plain ES modules: no build step, no npm package, no run-time dependencies, no se
 | `viewer/openavatar-viewer.js` | The viewer. Exports `OpenAvatarViewer`. With a model, the only file you must have. |
 | `viewer/openavatar-behaviour.js` | Optional. Breathing, blinks, gaze, conversation states, head motion from the voice, expression tags. |
 | `viewer/openavatar-align.js` | Optional. Text + audio in, per-character timings out, in the browser. It imports `./openavatar-viewer.js`: keep the two together. |
-| `viewer/lexicon/cmudict.txt` | Optional pronouncing dictionary (3.3 MB) and its licence file. Improves lip shapes with timed speech. The viewer looks for it at `lexicon/` next to `openavatar-viewer.js`. |
+| `viewer/lexicon/cmudict.txt` | Optional pronouncing dictionary (3.3 MB) and its license file. Improves lip shapes with timed speech. The viewer looks for it at `lexicon/` next to `openavatar-viewer.js`. |
 | `avatars/<id>/full.bin`, `small.bin`, `tiny.bin` | One avatar in three sizes. You need one file. |
 | `media/samples/<id>.wav`, `<id>.json` | A short line in each front-facing avatar's voice, with its text and character timings. |
 
@@ -541,7 +541,7 @@ To update, copy again from a newer release of this repository.
 | A streak or odd line on one device | Try `renderer: "cpu"`. If that fixes it, please open an issue with the device and browser. |
 | Very slow on one machine | Check `v.stats` and `chrome://gpu`. If the browser draws in software, use `small` or `tiny`. |
 
-## Licence and credit
+## License and credit
 
 - **Code** (everything in `viewer/`, the examples and the scripts): Apache-2.0, see `LICENSE`.
 - **Avatar models and sample clips:** Creative Commons Attribution 4.0 (CC BY 4.0), see `avatars/LICENSE`. Give credit where your

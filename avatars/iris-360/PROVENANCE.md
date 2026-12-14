@@ -18,7 +18,7 @@ The three `.bin` files are the same model at three sizes. The same sizes and has
 The training images were generated with Wan 2.2 T2V-A14B (Apache-2.0), one frame per image. The model was trained from them
 with the OpenAvatar training pipeline (not part of this repository).
 
-## Licence
+## License
 
 Creative Commons Attribution 4.0 International (CC BY 4.0, `../LICENSE`). Credit:
 

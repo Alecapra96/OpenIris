@@ -13,7 +13,7 @@ All are fictional characters, not likenesses of real people. The training images
 Wan 2.2 T2V-A14B (Apache-2.0). The 360° model is Iris again, trained on views from all around. `catalogue.json` records the
 size and SHA-256 of each file.
 
-## Licence
+## License
 
 The model files and posters in this folder are licensed under Creative Commons Attribution 4.0 International (CC BY 4.0,
 `LICENSE` in this folder). Give credit where your users can find it, such as an about page, with the avatar's own name:
@@ -25,4 +25,4 @@ If you changed the model, say so. The viewer code that draws the avatars is in `
 ## Adding an avatar
 
 Each avatar has a `PROVENANCE.md` beside its files that says whether the character is fictional, what generated the source
-images, and the licence.
+images, and the license.

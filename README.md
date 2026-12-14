@@ -69,7 +69,7 @@ Each folder has its own README with the steps and what was tested.
 | `examples/` | The examples above. |
 | `tests/` | Browser tests for the examples: `npm install`, `npx playwright install chromium`, `npm test`. |
 
-## Licence
+## License
 
 - **Code:** Apache-2.0 (`LICENSE`, `NOTICE`).
 - **Models, recordings and documentation:** CC BY 4.0 (`avatars/LICENSE`). Credit, with the avatar's own name:

@@ -56,10 +56,10 @@ huggingface-cli download LiquidAI/LFM3-Audio-2B-GGUF \
   LFM3-Audio-2B-Q8_0.gguf mmproj-LFM3-Audio-2B-Q8_0.gguf LICENSE --local-dir models/lfm3-audio
 ```
 
-**Licence: LFM Open License v1.0, which is not a permissive licence.** It is shaped like Apache-2.0 but has a
+**License: LFM Open License v1.0, which is not a permissive license.** It is shaped like Apache-2.0 but has a
 commercial-use limit: commercial use is licensed only while you or your legal entity stay under 10 million US dollars of
 annual revenue. Read the `LICENSE` file in the model repository before you use the model for anything commercial. The
-model is not part of this repository; nothing here is under that licence.
+model is not part of this repository; nothing here is under that license.
 
 Start it on a GPU (port 8900):
 
@@ -108,7 +108,7 @@ available on the server; the page switches it off for each request, as described
 llama-server -m models/<your-text-model>.gguf --host 127.0.0.1 --port 8080 -ngl 99 -c 8192 -np 1
 ```
 
-For the model's licence and download, check its model card.
+For the model's license and download, check its model card.
 
 The page sends `chat_template_kwargs: { "enable_thinking": false }` with every request, which is how llama.cpp switches
 a Qwen model's reasoning off (reasoning text would add seconds before the first word). A server that refuses the field
@@ -336,7 +336,7 @@ default mode; any browser but Chromium; a phone (screenshots at a phone-sized vi
 | `player.js`, `resample.js`, `pcm.js` | streamed playout with the look-ahead delay; sample-rate conversion; PCM helpers |
 | `visemes.js`, `viseme-core.js`, `viseme-worklet.js` | mouth shapes from the reply audio |
 | `barge.js`, `splitter.js` | the voice-interruption gate and the context guard; the sentence splitter |
-| `vendor/`, `NOTICES.md` | Silero VAD, ONNX Runtime Web, HeadAudio and their licences |
+| `vendor/`, `NOTICES.md` | Silero VAD, ONNX Runtime Web, HeadAudio and their licenses |
 | `test/mock-servers.mjs` | the mock of both servers |
 
 Nothing here imports from outside this folder except `../../viewer/` and `../../avatars/`.
