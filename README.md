@@ -5,14 +5,14 @@
 Talking avatars for the browser. A photoreal head that speaks with your audio, drawn live with WebGL 2 from one JavaScript
 module and one model file.
 
-<table>
+<table style="table-layout: fixed; width: 100%;">
 <tr>
-<td align="center" width="16%"><img src="media/samples/iris.webp" width="140" height="175" alt="Iris speaking"><br><b>Iris</b></td>
-<td align="center" width="16%"><img src="media/samples/sofia.webp" width="140" height="175" alt="Sofia speaking"><br><b>Sofia</b></td>
-<td align="center" width="16%"><img src="media/samples/marcus.webp" width="140" height="175" alt="Marcus speaking"><br><b>Marcus</b></td>
-<td align="center" width="16%"><img src="media/samples/nova.webp" width="140" height="175" alt="Nova speaking"><br><b>Nova</b></td>
-<td align="center" width="16%"><img src="media/samples/nami.webp" width="140" height="175" alt="Nami speaking"><br><b>Nami</b></td>
-<td align="center" width="16%"><img src="media/samples/iris-360.webp" width="140" height="175" alt="Iris seen from every side"><br><b>Iris, 360°</b></td>
+<td align="center" width="140"><img src="media/samples/iris.webp" width="140" height="175" alt="Iris speaking"><br><b>Iris</b></td>
+<td align="center" width="140"><img src="media/samples/sofia.webp" width="140" height="175" alt="Sofia speaking"><br><b>Sofia</b></td>
+<td align="center" width="140"><img src="media/samples/marcus.webp" width="140" height="175" alt="Marcus speaking"><br><b>Marcus</b></td>
+<td align="center" width="140"><img src="media/samples/nova.webp" width="140" height="175" alt="Nova speaking"><br><b>Nova</b></td>
+<td align="center" width="140"><img src="media/samples/nami.webp" width="140" height="175" alt="Nami speaking"><br><b>Nami</b></td>
+<td align="center" width="140"><img src="media/samples/iris-360.webp" width="140" height="175" alt="Iris seen from every side"><br><b>Iris, 360°</b></td>
 </tr>
 </table>
 
