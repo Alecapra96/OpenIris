@@ -6,11 +6,11 @@ Nami is a fictional water-spirit character, not a likeness of any real person.
 
 | File | Bytes | SHA-256 |
 |---|---|---|
-| `full.bin` | 48,085,707 | `4fe5aa27001ae8f89304d43740caa8b364032dc304f6d60bd96509b231411a6d` |
-| `small.bin` | 28,126,206 | `53e89612157688c0c2ecad9c9a15c24543003b927a7cd5371b0320c5688ef7c5` |
-| `tiny.bin` | 4,163,346 | `3908e5d2e5b7dad90d836448a036afc1e87b9794ca36730423a3e96281b144b0` |
+| `full.bin` | 48,085,707 | `87abf4ddc163178f8005b12436bb239cf7fd4745d7e504960bb12f88f70237ac` |
+| `small.bin` | 28,126,206 | `a335f234a90586c1df0059307b163d9ac395b15450486b0b268a11fec4e414d8` |
+| `tiny.bin` | 4,163,346 | `06f602fec265a7c479719e85627a530a9c90bf78ba6e6c1bbe22a3d69aa996f4` |
 
-The three `.bin` files are the same model, version **v1**, at three sizes. The same sizes and hashes are in `../catalogue.json`.
+The three `.bin` files are the same model, version **v2**, at three sizes. The same sizes and hashes are in `../catalogue.json`.
 
 ## How the model was made
 
