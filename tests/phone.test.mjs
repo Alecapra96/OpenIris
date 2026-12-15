@@ -160,6 +160,104 @@ test("a live round: the call button is gated on credentials, the key is sent as 
   }
 });
 
+// ---------------------------------------------------------------- switching avatars, before and during a call
+
+test("the avatar picker switches the avatar in place, before and during a call, without a page reload or losing anything already typed in", { timeout: 60000 }, async () => {
+  const gateway = await startGateway({ reply: () => "Hello there, it's good to meet you." });
+  const page = await openPhone({ width: 1280, height: 800 });
+  try {
+    await page.waitForFunction(() => document.getElementById("callbtn").textContent === "Start call", null, { timeout: 60000 });
+    await page.fill("#base-url", gateway.url);
+    await page.fill("#api-key", "s3cret-test-key");
+    await page.evaluate(() => { window.__marker = "still-here"; });   // gone if the page ever actually navigates
+
+    await page.selectOption("#avatar", "sofia");
+    await page.waitForFunction(() => document.getElementById("title").textContent === "Call Sofia", null, { timeout: 15000 });
+    assert.equal(await page.evaluate(() => window.__marker), "still-here", "no page reload happened");
+    assert.equal(await page.inputValue("#base-url"), gateway.url, "the base URL typed in survives an avatar switch");
+    assert.equal(await page.inputValue("#api-key"), "s3cret-test-key", "the key typed in survives an avatar switch");
+    assert.match(await page.getAttribute("#text", "placeholder"), /Sofia/);
+    assert.equal(await page.inputValue("#avatar-live"), "sofia", "the live picker on the call screen agrees with the one on the sheet");
+
+    await page.waitForFunction(() => !document.getElementById("callbtn").disabled, null, { timeout: 60000 });
+    await page.click("#callbtn");
+    await page.waitForFunction(() => document.getElementById("setup").hidden === true, null, { timeout: 5000 });
+
+    // switching mid-call interrupts whatever she was saying, then keeps the same conversation going as the new face
+    await page.fill("#text", "Hi there, are you Iris?");
+    await page.press("#text", "Enter");
+    await until(async () => await page.evaluate(() => window.phone.stage.speaking), 15000, "she starts speaking");
+    await page.selectOption("#avatar-live", "marcus");
+    await page.waitForFunction(() => window.phone.stage?.avatar === "marcus", null, { timeout: 15000 });
+    assert.equal(await page.evaluate(() => window.__marker), "still-here", "still no reload, even mid-call");
+    assert.equal(await page.textContent("#title"), "Call Marcus");
+    assert.equal(await page.inputValue("#avatar"), "marcus", "the sheet's own picker, though hidden, agrees too");
+    assert.match(await page.textContent("#transcript"), /Hi there, are you Iris\?/, "the earlier turn is still there");
+    assert.deepEqual(page.errors, []);
+  } finally { await page.close(); await gateway.close(); }
+});
+
+// ---------------------------------------------------------------- ElevenLabs, straight from the page
+
+test("ElevenLabs speaks the line herself once an API key and voice ID are both given; the key goes only to ElevenLabs, as a header, never logged", { timeout: 30000 }, async () => {
+  const gateway = await startGateway({ reply: () => "Hello there." });
+  const page = await openPhone({ width: 1280, height: 800 });
+  const elRequests = [], seenConsole = [];
+  page.on("console", m => seenConsole.push(m.text()));
+  try {
+    await page.route("https://api.elevenlabs.io/**", async route => {
+      const req = route.request(), body = req.postDataJSON();
+      elRequests.push({ url: req.url(), key: req.headers()["xi-api-key"], text: body.text });
+      const chars = [...body.text], samples = new Int16Array(800);
+      const payload = JSON.stringify({ audio_base64: Buffer.from(samples.buffer).toString("base64"), alignment: { characters: chars, character_start_times_seconds: chars.map((_, i) => i * 0.04), character_end_times_seconds: chars.map((_, i) => (i + 1) * 0.04) } }) + "\n";
+      await route.fulfill({ status: 200, contentType: "text/plain", body: payload });
+    });
+    await page.fill("#base-url", gateway.url);
+    await page.fill("#api-key", "a-key");
+    await page.evaluate(() => { document.getElementById("eldetails").open = true; });
+    await page.fill("#el-key", "xi-test-key");
+    await page.fill("#el-voice", "voice123");
+    await page.waitForFunction(() => !document.getElementById("callbtn").disabled, null, { timeout: 60000 });
+    await page.click("#callbtn");
+    await page.waitForFunction(() => document.getElementById("setup").hidden === true, null, { timeout: 5000 });
+
+    await page.fill("#text", "Hi there, are you Iris?");
+    await page.press("#text", "Enter");
+    await until(async () => elRequests.length > 0, 15000, "ElevenLabs was called");
+    assert.equal(elRequests[0].key, "xi-test-key");
+    assert.equal(elRequests[0].text, "Hello there.", "the clean, tag-free line, not the raw reply");
+    assert.ok(!elRequests[0].url.includes("xi-test-key"), "the key is a header, never part of the URL");
+    await until(async () => (await page.evaluate(() => window.phone.stage.speaking)) === false, 15000, "she finishes speaking the real audio");
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close(); await gateway.close();
+    assert.ok(!seenConsole.some(t => t.includes("xi-test-key")), "the ElevenLabs key must never reach the console");
+  }
+});
+
+test("a bad ElevenLabs key falls back to the browser's voice, once, with a note, and the call keeps going", { timeout: 30000 }, async () => {
+  const gateway = await startGateway({ reply: () => "Hello there, it's good to meet you." });
+  const page = await openPhone({ width: 1280, height: 800 });
+  let elCalls = 0;
+  try {
+    await page.route("https://api.elevenlabs.io/**", async route => { elCalls++; await route.fulfill({ status: 401, body: "unauthorized" }); });
+    await page.fill("#base-url", gateway.url);
+    await page.fill("#api-key", "a-key");
+    await page.evaluate(() => { document.getElementById("eldetails").open = true; });
+    await page.fill("#el-key", "wrong-key");
+    await page.fill("#el-voice", "voice123");
+    await page.waitForFunction(() => !document.getElementById("callbtn").disabled, null, { timeout: 60000 });
+    await page.click("#callbtn");
+    await page.waitForFunction(() => document.getElementById("setup").hidden === true, null, { timeout: 5000 });
+
+    await page.fill("#text", "Hi there, are you Iris?");
+    await page.press("#text", "Enter");
+    await until(async () => /ElevenLabs/.test(await page.textContent("#transcript")), 15000, "the fallback note appears");
+    await until(async () => /good to meet you/.test(await page.textContent("#transcript")), 15000, "the reply is still spoken (by the browser's voice) after the fallback");
+    assert.equal(elCalls, 1, "ElevenLabs is tried once per call, not once per sentence, once it has failed");
+  } finally { await page.close(); await gateway.close(); }
+});
+
 // ---------------------------------------------------------------- the CORS-failure message, at a phone size
 
 test("a failure shaped like a missing CORS header shows a plain message, not a crash, at a phone-sized viewport", { timeout: 30000 }, async () => {

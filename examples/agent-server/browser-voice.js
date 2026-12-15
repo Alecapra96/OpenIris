@@ -67,9 +67,15 @@ export function voiceNameFor(gender, lang) {
   if (!hasBrowserVoice()) return null;
   const voices = synth().getVoices();
   const pool = lang ? voices.filter(v => v.lang?.toLowerCase().startsWith(lang.slice(0, 2).toLowerCase())) : voices;
-  for (const hint of gender === "male" ? MALE_VOICE_NAMES : FEMALE_VOICE_NAMES) {
-    const v = pool.find(v => v.name.toLowerCase().includes(hint));
-    if (v) return v.name;
+  const hints = gender === "male" ? MALE_VOICE_NAMES : FEMALE_VOICE_NAMES;
+  // A cloud ("network") voice is almost always far more natural than a locally-installed one of the same name
+  // match (Chrome's Google voices, Edge's "Online (Natural)" ones): prefer any such voice over every hint before
+  // falling back to a local one, rather than picking whichever hint happens to come first in the list above.
+  for (const preferNetwork of [true, false]) {
+    for (const hint of hints) {
+      const v = pool.find(v => v.name.toLowerCase().includes(hint) && (!preferNetwork || v.localService === false));
+      if (v) return v.name;
+    }
   }
   return null;
 }

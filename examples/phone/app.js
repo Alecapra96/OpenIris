@@ -7,18 +7,18 @@ import { createStage, AVATARS } from "../agent-server/stage.js";
 import { resolveVoiceFor } from "../agent-server/browser-voice.js";
 import { askGateway, streamReply, systemPrompt, IRIS_PERSONA, DEFAULT_MODEL, PRESETS, forAvatar, forTranscript } from "./gateway.js";
 import { capHistory } from "../voice-to-voice/adapters/brain.js";
+import { speakWithElevenLabs } from "./elevenlabs.js";
 
 const $ = id => document.getElementById(id);
 const query = new URLSearchParams(location.search);
+const name = id => id[0].toUpperCase() + id.slice(1);
 
 // Marcus is the one male character in this kit; every other avatar here is written and voiced as female.
 const GENDER = { iris: "female", sofia: "female", marcus: "male", nova: "female", nami: "female" };
 
 // ---- avatar and persona, filled in before the call
-for (const id of AVATARS) $("avatar").add(new Option(id[0].toUpperCase() + id.slice(1), id));
+for (const sel of [$("avatar"), $("avatar-live")]) for (const id of AVATARS) sel.add(new Option(name(id), id));
 let avatar = AVATARS.includes(query.get("avatar")) ? query.get("avatar") : "iris";
-$("avatar").value = avatar;
-$("avatar").onchange = () => { query.set("avatar", $("avatar").value); location.search = query.toString(); };   // a fresh page, as on the other avatar pages
 $("model").value = query.get("model") || DEFAULT_MODEL;
 $("base-url").value = query.get("base") || "";
 $("persona").value = IRIS_PERSONA;
@@ -39,7 +39,7 @@ $("preset-hf").onclick = () => usePreset(PRESETS.huggingface);
 $("preset-own").onclick = () => usePreset(PRESETS.own);
 
 // ---- the avatar loads while the sheet is up, so it is ready to show the moment the call starts
-let stage = null, entries = new Map(), speakingId = null, messages = [], n = 0, avatarReady = false;
+let stage = null, entries = new Map(), speakingId = null, messages = [], n = 0, avatarReady = false, loadingAvatar = false, firstLoad = true;
 const setupStatus = (text, kind = "") => { $("setup-status").textContent = text; $("setup-status").className = "status" + (kind ? " " + kind : ""); };
 
 /** The call can start only once the avatar has loaded and a base URL and a key have both been typed in. */
@@ -73,46 +73,102 @@ function updateState() {
 }
 function setThinking(on) { thinking = on; updateState(); }
 
-try {
-  const voiceName = query.get("voice") || await resolveVoiceFor(GENDER[avatar] || "female", navigator.language);
-  stage = await createStage({
-    canvas: $("canvas"), audio: $("voice"), avatar, quality: query.get("quality") || "small", voiceName,
-    onProgress: f => setupStatus(`Loading ${Math.round(f * 100)}%…`),
-    onCaption: () => {},   // a turn can hold several queued sentences sharing one transcript line (see speak()); each one's own text is already shown the moment it is queued, so nothing more to add as it plays
-    onStart: item => { speakingId = item.id; updateState(); setEars(); $("stop").disabled = false; },
-    onEnd: () => { speakingId = null; },
-    onIdle: () => { $("stop").disabled = true; setEars(); updateState(); },
-  });
-  setupStatus(""); avatarReady = true; refreshCallBtn();
-} catch (error) {
-  setupStatus(error?.code === "webgl2" ? "This browser has no WebGL 2, which the avatar needs." : "Could not load the avatar: " + (error?.message || error), "error");
-  throw error;
+/** A brand-new <canvas>, replacing whichever one currently holds id="canvas". A WebGL2 context, once a canvas has
+ * one, is never released by destroy()'s WEBGL_lose_context call - that only simulates losing *that* context (for a
+ * later restore), it does not free the canvas to host a different one. A fresh element is the only way to get a
+ * clean context for the next avatar, so every avatar switch gets its own canvas rather than reusing the old one. */
+function freshCanvas() {
+  const next = document.createElement("canvas"); next.id = "canvas";
+  const old = $("canvas"); if (old) old.replaceWith(next); else $("stage").prepend(next);
+  return next;
 }
-window.phone = { stage, get messages() { return messages; } };   // for the console and the tests
+
+/**
+ * (Re)loads the avatar for `id`, in place: used at startup, and whenever either avatar picker (the one on the
+ * sign-in sheet, or the one on the call screen itself) is changed. Nothing else on the page - typed credentials,
+ * the transcript, the conversation so far - is disturbed; a switch mid-call interrupts whatever she was saying
+ * first, then keeps talking as the new face once it has loaded. The old one is torn down and its canvas replaced
+ * before the new one is created, not after: there is a brief gap with no avatar on screen rather than two fighting
+ * over the same canvas (see freshCanvas()). If the new one fails to load, `stage` is left null and every call site
+ * that touches it already allows for that (see the null checks below).
+ */
+async function loadAvatar(id) {
+  if (!AVATARS.includes(id) || loadingAvatar) return;
+  loadingAvatar = true;
+  if (live) { interrupt(); addNote(`Loading ${name(id)}…`); }
+  avatar = id;
+  $("avatar").value = id; $("avatar-live").value = id;
+  $("title").textContent = "Call " + name(id);
+  $("text").placeholder = "Type to " + name(id) + "…"; $("text").setAttribute("aria-label", "Type to " + name(id));
+  stage?.destroy(); stage = null;
+  avatarReady = false; refreshCallBtn();
+  try {
+    const voiceName = query.get("voice") || await resolveVoiceFor(GENDER[id] || "female", navigator.language);
+    stage = await createStage({
+      canvas: freshCanvas(), audio: $("voice"), avatar: id, quality: query.get("quality") || "small", voiceName,
+      onProgress: f => setupStatus(`Loading ${Math.round(f * 100)}%…`),
+      onCaption: () => {},   // a turn can hold several queued sentences sharing one transcript line (see speak()); each one's own text is already shown the moment it is queued, so nothing more to add as it plays
+      onStart: item => { speakingId = item.id; updateState(); setEars(); $("stop").disabled = false; },
+      onEnd: () => { speakingId = null; },
+      onIdle: () => { $("stop").disabled = true; setEars(); updateState(); },
+    });
+    if (live) stage.unlock();   // this avatar's own audio wiring; the page's first click already happened
+    setupStatus(""); avatarReady = true; refreshCallBtn();
+  } catch (error) {
+    const message = error?.code === "webgl2" ? "This browser has no WebGL 2, which the avatar needs." : "Could not load the avatar: " + (error?.message || error);
+    setupStatus(message, "error");
+    if (live) addNote(message);
+    avatarReady = false; refreshCallBtn();
+    if (firstLoad) { loadingAvatar = false; throw error; }   // the very first load, with nothing at all to fall back to
+  }
+  firstLoad = false;
+  loadingAvatar = false;
+}
+$("avatar").onchange = () => loadAvatar($("avatar").value);
+$("avatar-live").onchange = () => loadAvatar($("avatar-live").value);
+
+await loadAvatar(avatar);
+window.phone = { get stage() { return stage; }, get messages() { return messages; } };   // for the console and the tests
 
 // ---- the text model, for one turn of the person's
-let turnAbort = null;
+let turnAbort = null, elevenLabsBroken = false;   // elevenLabsBroken resets each call: see $("callbtn").onclick below
+const elevenLabsConfigured = () => $("el-key").value.trim() && $("el-voice").value.trim();
 
 /** Queues one sentence of a reply to be spoken. The first sentence of a turn opens a new transcript line ("…" until
  * it arrives); every later sentence in the same turn is appended to that same line, so one line holds the whole
- * reply even though it was spoken, and is shown, one piece at a time as the model writes it. */
-function speak(text, bubbleId) {
+ * reply even though it was spoken, and is shown, one piece at a time as the model writes it. If ElevenLabs is
+ * configured, her real voice is fetched before the line is queued (there is no way to start that before the text
+ * exists); a failure there falls back to the browser's own voice for the rest of the call, once, with a note,
+ * rather than trying ElevenLabs again every sentence. */
+async function speak(text, bubbleId, signal) {
   const id = "a" + n++;
+  const clean = forTranscript(text);
   const el = bubbleId ? entries.get(bubbleId) : addTurn("iris", "…");
-  el.textContent = (el.textContent === "…" ? "" : el.textContent + " ") + forTranscript(text);
+  el.textContent = (el.textContent === "…" ? "" : el.textContent + " ") + clean;
   entries.set(id, el);
-  stage.enqueue({ id, text: forAvatar(text) });
+  let audio = null;
+  if (elevenLabsConfigured() && !elevenLabsBroken) {
+    try {
+      audio = await speakWithElevenLabs(clean, { apiKey: $("el-key").value.trim(), voiceId: $("el-voice").value.trim(), signal });
+    } catch (error) {
+      if (signal?.aborted) throw error;   // the turn was interrupted mid-fetch: say nothing more about it
+      elevenLabsBroken = true;
+      addNote("ElevenLabs: " + error.message + " Using the browser's voice for the rest of this call.");
+    }
+  }
+  stage?.enqueue({ id, text: forAvatar(text), wav: audio?.wav ?? null, timings: audio?.timings ?? null });
   return id;
 }
 
 function interrupt() {
   turnAbort?.abort();
-  const was = speakingId && stage.drop();   // drop() also empties the queue, so any sentence spoken but not yet heard is dropped too
+  const was = speakingId && stage?.drop();   // drop() also empties the queue, so any sentence spoken but not yet heard is dropped too
   if (was) { const el = entries.get(speakingId); if (el && el.textContent && !/[.!?]$/.test(el.textContent.trim())) el.textContent = el.textContent.trim().replace(/[\s,;:—-]+$/, "") + " —"; }
   speakingId = null; setThinking(false); updateState();
 }
 
 async function converse(text) {
+  if (!stage) { addNote("No avatar is loaded right now."); return; }   // a mid-call avatar switch failed and left none
   if (stage.speaking || thinking) interrupt();
   addTurn("you", text);
   messages.push({ role: "user", content: text });
@@ -124,7 +180,7 @@ async function converse(text) {
     for await (const sentence of streamReply(common)) {
       if (ac.signal.aborted) return;
       if (bubbleId === null) { setThinking(false); $("corsnote").hidden = true; }   // she starts speaking the moment the first sentence is ready, long before the rest has arrived
-      bubbleId = speak(sentence, bubbleId);
+      bubbleId = await speak(sentence, bubbleId, ac.signal);
       // Each sentence joins her memory of the conversation the moment it is queued to speak, so an interruption
       // partway through a reply leaves exactly what she actually got to say, not the rest she never started.
       const tail = messages[messages.length - 1];
@@ -141,7 +197,7 @@ async function converse(text) {
       const reply = await askGateway(common);
       if (ac.signal.aborted) return;
       setThinking(false); $("corsnote").hidden = true;
-      speak(reply); messages.push({ role: "assistant", content: reply });
+      await speak(reply, null, ac.signal); messages.push({ role: "assistant", content: reply });
     } catch (error2) {
       if (ac.signal.aborted) return;
       setThinking(false); addNote(error2.message); $("corsnote").hidden = !error2.cors;
@@ -154,7 +210,7 @@ $("callbtn").onclick = () => {
   if ($("callbtn").disabled) return;
   stage.unlock();                                            // inside the click: audio may start from now on
   $("setup").hidden = true;
-  live = true; updateState();
+  live = true; elevenLabsBroken = false; updateState();
   for (const id of ["text", "send"]) $(id).disabled = false;
   if (!Recognition) { $("mic").disabled = true; $("mic").title = "This browser has no speech recognition"; } else $("mic").disabled = false;
   setEars();
@@ -181,12 +237,12 @@ $("stop").onclick = () => interrupt();
 // speech over her voice interrupts her (barge-in). Tapping the avatar does the same, as on the other avatar pages.
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null, micOn = false, retryMs = 300;
-const earsOpen = () => live && micOn && (!stage.speaking || $("headphones").checked);
+const earsOpen = () => live && micOn && (!stage?.speaking || $("headphones").checked);
 function setEars() {
   if (!Recognition) return;
   if (earsOpen() && !rec) {
     rec = new Recognition(); rec.continuous = true; rec.interimResults = true; rec.lang = navigator.language || "en-US";
-    rec.onspeechstart = () => { if (stage.speaking) interrupt(); };
+    rec.onspeechstart = () => { if (stage?.speaking) interrupt(); };
     rec.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) converse(r[0].transcript.trim()); } };
     rec.onerror = e => {
       if (e.error === "not-allowed" || e.error === "service-not-allowed") { micOn = false; $("mic").setAttribute("aria-pressed", "false"); addNote("The microphone was refused."); }
@@ -198,6 +254,6 @@ function setEars() {
 }
 $("mic").onclick = () => { micOn = !micOn; $("mic").setAttribute("aria-pressed", String(micOn)); $("micnote").hidden = false; setEars(); };
 $("headphones").onchange = setEars;
-$("stage").addEventListener("click", () => { if (live && stage.speaking) interrupt(); });
+$("stage").addEventListener("click", () => { if (live && stage?.speaking) interrupt(); });
 addEventListener("keydown", e => { if (e.key === "Escape" && live) interrupt(); });
 addEventListener("pagehide", () => { rec?.abort(); stage?.destroy(); });

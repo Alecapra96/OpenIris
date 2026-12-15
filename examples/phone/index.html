@@ -7,7 +7,7 @@
 <body>
 <main>
   <header>
-    <h1>Call Iris</h1>
+    <h1 id="title">Call Iris</h1>
   </header>
 
   <div id="screens">
@@ -43,6 +43,22 @@
       <summary>Her instructions (a system prompt)</summary>
       <textarea id="persona" spellcheck="false"></textarea>
     </details>
+    <details id="eldetails">
+      <summary>Speak with ElevenLabs instead of the browser's voice (optional)</summary>
+      <label class="field">ElevenLabs API key
+        <input id="el-key" type="password" autocomplete="off" spellcheck="false" placeholder="xi-api-key">
+      </label>
+      <label class="field">ElevenLabs voice ID
+        <input id="el-voice" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. 21m00Tcm4TlvDq8ikWAM">
+      </label>
+      <p class="note">
+        ElevenLabs' own guidance is that an API key given to a browser should be treated as already compromised:
+        the key belongs on a server you control, not typed into a page. This page has none, so if you use this,
+        prefer a key scoped to this alone, and rotate it if you are ever unsure where it has been. Held in this
+        tab's memory only, sent only to ElevenLabs, never logged or written down. Leave both fields blank to use
+        the browser's own voice instead.
+      </p>
+    </details>
     <p class="note">
       The key is sent only to the base URL above, as <code>Authorization: Bearer …</code>, held in this tab's
       memory, and never logged or written down.
@@ -57,6 +73,10 @@
     <div id="stage">
       <canvas id="canvas"></canvas>
       <p id="state" class="pill"><span id="dot"></span><span id="state-text">Off</span></p>
+      <label id="liveavatar" class="pill select-pill" title="Switch avatar">
+        <span class="sr-only">Avatar</span>
+        <select id="avatar-live"></select>
+      </label>
     </div>
 
     <div id="transcript" aria-live="polite" aria-label="The call so far"></div>

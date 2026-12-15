@@ -29,6 +29,9 @@ installed voice.** See [Tests](#tests) and [Known limits](#known-limits).
    continuously, the way a phone call does, and closes itself while she is talking (the recognizer would otherwise
    hear her voice from the speakers and answer it); on headphones, check "I'm on headphones" and speaking over her
    becomes an interruption too. A tap on the avatar, the **Stop** button, or Esc always interrupts her.
+4. **Switch avatars any time** — the Avatar field on the sign-in sheet, or the small picker on the call screen
+   itself, both switch in place: nothing else typed in is lost, and switching mid-call interrupts whatever she was
+   saying, then keeps the same conversation going as the new face once it has loaded.
 
 Address options, all optional: `avatar=iris|sofia|marcus|nova|nami`, `quality=full|small|tiny`, `base=<address>`,
 `model=<name>` (default `claude-v5.5-sonnet`).
@@ -51,18 +54,39 @@ looks, from the page, exactly like a wrong address or no network at all: `fetch(
 for all three, so the page cannot tell them apart and says so. A server you don't control may need its own CORS
 setting turned on; see its docs. A server of your own can simply allow the page's origin.
 
+## Her voice
+
+By default she speaks with the browser's own voice (Web Speech API), picked to match the avatar's gender by the
+installed voice's own name (`../agent-server/browser-voice.js`'s `voiceNameFor`), preferring a cloud ("network")
+voice over a local one when both match — a cloud voice (Chrome's Google voices, Edge's "Online (Natural)" ones) is
+almost always far more natural than an offline one of the same name.
+
+**ElevenLabs**, under "Speak with ElevenLabs instead of the browser's voice" on the sign-in sheet, is optional and
+off by default. Give an API key and a voice ID and every line is sent to ElevenLabs' "stream with timestamps" route
+before it is queued, so the avatar speaks real ElevenLabs audio with real per-character timing instead of an
+estimate (`elevenlabs.js`, the same route `../agent-server/tts.mjs`'s `elevenlabsEngine()` uses server-side,
+reimplemented here without Node's `Buffer`). A failure (a bad key, a network problem) falls back to the browser's
+voice for the rest of that call, once, with a note, rather than retrying ElevenLabs every sentence.
+
+**The key, here specifically, is a real tradeoff, not just this kit's usual "typed in, held in this tab's memory
+only" one.** ElevenLabs' own guidance is that a key given to a browser should be treated as already compromised —
+the sanctioned pattern is a short-lived token minted by a server you control, and this page has no server of its
+own. If you use this, prefer a key scoped to ElevenLabs alone, and rotate it if you are ever unsure where it has
+been. See the note on the page itself.
+
 ## What it reuses
 
 - [`../agent-server/stage.js`](../agent-server/stage.js) and
   [`browser-voice.js`](../agent-server/browser-voice.js): the viewer, the behaviour module, and speaking with the
-  browser's own voice on an estimated clock (imported, not edited).
+  browser's own voice on an estimated clock (imported, not edited — though `browser-voice.js`'s `voiceNameFor` picks
+  up the network-voice preference above for every example that uses it, not just this one).
 - [`../voice-to-voice/adapters/brain.js`](../voice-to-voice/adapters/brain.js): `brainApi` (an address with or
   without a trailing `/v1`), `streamChat` and `createSentences` (the streamed reply, split into speakable sentences
   as it arrives), `canonTags` and `tidySpoken` (near-miss expression tags corrected; markdown and tags taken out for
   the transcript), `capHistory` (what goes back to the model) (imported, not edited).
 
-Added here: `gateway.js` (the one request to the text model, the persona, the presets, the CORS message), `app.js`,
-`index.html`, `phone.css` (the page).
+Added here: `gateway.js` (the one request to the text model, the persona, the presets, the CORS message),
+`elevenlabs.js` (the optional real-voice call), `app.js`, `index.html`, `phone.css` (the page).
 
 ## Her persona
 
@@ -86,11 +110,11 @@ instructions". A fixed line is always added after it, teaching the one expressio
   voice, never a real microphone. Use headphones if barge-in by voice does not behave.
 - Browser speech recognition and speech synthesis vary a great deal by browser and operating system; only Chromium
   was tried, and only with its fake microphone and no installed voice (see Tests).
-- One avatar per call: changing the avatar menu reloads the page.
 - No memory between page loads, and no tools: this is a short call, not an agent.
 - An API key typed into a published, public page is visible to anyone who opens that tab's network inspector while
   the call is live; it is never written to storage or logged, but the page itself cannot stop someone looking over
-  your shoulder at your screen or your browser's own tools.
+  your shoulder at your screen or your browser's own tools. **This applies doubly to an ElevenLabs key** — see
+  "Her voice" above.
 
 ## Tests
 
@@ -104,6 +128,13 @@ node --test tests/phone.test.mjs      # from the repository root
   accepted with or without a trailing `/v1`; the reply is spoken and shown in the transcript; a second line sent
   while she is still speaking interrupts her (the first request is aborted, never answered twice); the page has no
   errors and does not scroll sideways at a phone-sized viewport.
+- **Switching avatars**, both before a call (the sheet's own picker) and during one (the call screen's picker):
+  neither reloads the page or loses an already-typed base URL and key; a mid-call switch interrupts whatever she
+  was saying and keeps the same transcript and conversation going as the new avatar once it has loaded.
+- **ElevenLabs**, against a stand-in reached by intercepting the page's own request to `api.elevenlabs.io` (Playwright
+  route interception, not a real account): the key is sent as the `xi-api-key` header, never as part of the URL and
+  never logged; the clean, tag-free line is what is sent, not the raw tagged reply; a bad key falls back to the
+  browser's voice once, with a note, and the call keeps going rather than stalling.
 - **The CORS-failure message**: the stand-in's connection is made to fail the way a cross-origin refusal would (the
   page's own `fetch` made to reject), and the page shows the message, not a crash. A real CORS refusal cannot be
   faithfully reproduced by a server this test also controls — a browser blocks the response before the page's code
@@ -111,7 +142,7 @@ node --test tests/phone.test.mjs      # from the repository root
   handling of that failure shape, not a real cross-origin block.
 - Screenshots were looked at by hand at 1280×800 and 390×844.
 
-**Not tested:** any real gateway, Hugging Face endpoint, or server of your own; a real microphone or a real
-installed voice (headless Chromium has neither; the live-round test drives the page through typed input, not
-speech); a real CORS refusal from a real other-origin server; any browser but Chromium; a long call (context growth,
-many turns).
+**Not tested:** any real gateway, Hugging Face endpoint, server of your own, or real ElevenLabs account; a real
+microphone or a real installed voice (headless Chromium has neither; the live-round test drives the page through
+typed input, not speech); a real CORS refusal from a real other-origin server; any browser but Chromium; a long call
+(context growth, many turns).
