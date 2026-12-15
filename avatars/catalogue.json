@@ -1,5 +1,5 @@
 {
-  "note": "The avatars in this repository. Paths are relative to this file. `bytes` and `sha256` describe each model file. `orbit: true` marks a model that can be viewed from every side. `sampleVoice` is the Kokoro voice used for the recordings in media/samples/.",
+  "note": "The avatars in this repository. Paths are relative to this file. `bytes` and `sha256` describe each model file. `orbit: true` marks a model that can be viewed from every side. `sampleVoice` is the Kokoro voice used for the recordings in media/samples/. `homeZoom`, where present, is a model whose own baked-in default camera distance sits noticeably closer than the others' - scripts/make-samples.mjs multiplies its default recording zoom by this so media/samples/ frames it the same as the rest; keep this in sync with the same avatar's entry in examples/basic/avatars.js.",
   "avatars": [
     {
       "id": "iris",
@@ -65,7 +65,8 @@
         "tiny": "9e5e3f795924be5a0d95e7dcb2541d18b0424b8a68325ac5bceb1b95f2fb05ab"
       },
       "poster": "marcus/poster.webp",
-      "sampleVoice": "am_michael"
+      "sampleVoice": "am_michael",
+      "homeZoom": 1.27
     },
     {
       "id": "nova",

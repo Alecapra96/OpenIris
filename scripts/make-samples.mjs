@@ -45,7 +45,7 @@ async function main() {
     const clip = entry.orbit ? "iris" : id, tagged = samples.lines[clip]; if (!tagged) throw new Error(`no line for "${clip}" in media/samples/samples.json`);
     const quality = opt("quality", "full");
     if (!fs.existsSync(path.join(DIR, clip + ".wav"))) throw new Error(`media/samples/${clip}.wav is missing`);
-    return { id, clip, tagged, orbit: !!entry.orbit, model: entry.files[quality], quality, zoom: Number(opt("zoom", entry.orbit ? 1.25 : 1.0)), webm: path.join(DIR, id + ".webm"), webp: path.join(DIR, id + ".webp") };
+    return { id, clip, tagged, orbit: !!entry.orbit, model: entry.files[quality], quality, zoom: Number(opt("zoom", (entry.orbit ? 1.25 : 1.0) * (entry.homeZoom || 1))), webm: path.join(DIR, id + ".webm"), webp: path.join(DIR, id + ".webp") };
   });
   const server = await startServer({ port: 0, base: "/" });
   try {
