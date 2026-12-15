@@ -1,0 +1,144 @@
+{
+  "files": [
+    {
+      "file": "lfm25-audio-demo/LICENSE.txt",
+      "bytes": 10644,
+      "sha256": "61d7e939a05911c765b7e98ffaa1ab5ca6c0174a65350766c25cb10197d19fc8"
+    },
+    {
+      "file": "lfm25-audio-demo/SOURCE",
+      "bytes": 349,
+      "sha256": "762278234b04efe23fb60cefc9b662840b8c903082410719cb614401e89c0a34"
+    },
+    {
+      "file": "lfm25-audio-demo/audio-model.js",
+      "bytes": 81573,
+      "sha256": "be7d4ba646e81011b9d8527add8e652adb9f5a84a570296ce42747e64cacf756"
+    },
+    {
+      "file": "lfm25-audio-demo/audio-processor.js",
+      "bytes": 11821,
+      "sha256": "9d40f8433842c909171c7018576f4f8561ca66d9306d1f613c5ed6224b7e8d8a"
+    },
+    {
+      "file": "onnxruntime-web/LICENSE",
+      "bytes": 1073,
+      "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c"
+    },
+    {
+      "file": "onnxruntime-web/index.js",
+      "bytes": 643,
+      "sha256": "1d3d671ad7a91c6cb1cd8461efd2762b00afefbeef79c338581732fe8421056d"
+    },
+    {
+      "file": "onnxruntime-web/ort-wasm-simd-threaded.jsep.mjs",
+      "bytes": 46851,
+      "sha256": "c2f80e915e9df63289788a99d434d8c4e00e64e9c1f030f4b80b022458dd2c99"
+    },
+    {
+      "file": "onnxruntime-web/ort-wasm-simd-threaded.jsep.wasm",
+      "bytes": 28352885,
+      "sha256": "62ff86b2f2fa3a79eb87a7e4720e8ea9051942bf975f314181bf7dcef2feac06"
+    },
+    {
+      "file": "onnxruntime-web/ort.all.bundle.min.mjs",
+      "bytes": 865411,
+      "sha256": "f29c476abc13f9be7bb0199b4453e822cd42cdb73b6cb37d341b1e9c459d3811"
+    },
+    {
+      "file": "transformers/LICENSE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "file": "transformers/index.js",
+      "bytes": 777,
+      "sha256": "c2b8a88f1b1f3cdf3917fcd8076bae3dd7924247db1e829c3eb82a6c00b846fd"
+    },
+    {
+      "file": "transformers/licenses/@huggingface__jinja/LICENSE",
+      "bytes": 1069,
+      "sha256": "d6e7b19451c1b3d1d66353bb4b1274138953b3bfd9ae60c56e77b1f548796982"
+    },
+    {
+      "file": "transformers/licenses/@huggingface__tokenizers/LICENSE",
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "file": "transformers/licenses/@huggingface__transformers/LICENSE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "file": "transformers/licenses/@protobufjs__aspromise/LICENSE",
+      "bytes": 1505,
+      "sha256": "a67b34a24a5daddcce46aea68c5004e4442bbfb63690329fa607bf4de4269794"
+    },
+    {
+      "file": "transformers/licenses/@protobufjs__base64/LICENSE",
+      "bytes": 1505,
+      "sha256": "a67b34a24a5daddcce46aea68c5004e4442bbfb63690329fa607bf4de4269794"
+    },
+    {
+      "file": "transformers/licenses/@protobufjs__codegen/LICENSE",
+      "bytes": 1505,
+      "sha256": "a67b34a24a5daddcce46aea68c5004e4442bbfb63690329fa607bf4de4269794"
+    },
+    {
+      "file": "transformers/licenses/@protobufjs__eventemitter/LICENSE",
+      "bytes": 1505,
+      "sha256": "a67b34a24a5daddcce46aea68c5004e4442bbfb63690329fa607bf4de4269794"
+    },
+    {
+      "file": "transformers/licenses/@protobufjs__fetch/LICENSE",
+      "bytes": 1505,
+      "sha256": "a67b34a24a5daddcce46aea68c5004e4442bbfb63690329fa607bf4de4269794"
+    },
+    {
+      "file": "transformers/licenses/@protobufjs__float/LICENSE",
+      "bytes": 1505,
+      "sha256": "a67b34a24a5daddcce46aea68c5004e4442bbfb63690329fa607bf4de4269794"
+    },
+    {
+      "file": "transformers/licenses/@protobufjs__path/LICENSE",
+      "bytes": 1505,
+      "sha256": "a67b34a24a5daddcce46aea68c5004e4442bbfb63690329fa607bf4de4269794"
+    },
+    {
+      "file": "transformers/licenses/@protobufjs__pool/LICENSE",
+      "bytes": 1505,
+      "sha256": "a67b34a24a5daddcce46aea68c5004e4442bbfb63690329fa607bf4de4269794"
+    },
+    {
+      "file": "transformers/licenses/@protobufjs__utf8/LICENSE",
+      "bytes": 1505,
+      "sha256": "a67b34a24a5daddcce46aea68c5004e4442bbfb63690329fa607bf4de4269794"
+    },
+    {
+      "file": "transformers/licenses/flatbuffers/LICENSE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "file": "transformers/licenses/long/LICENSE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "file": "transformers/licenses/platform/LICENSE",
+      "bytes": 1095,
+      "sha256": "4a161ebed4f1ef933e16ccfa00d86c718703f5d015a9987ea7ce1bb72a43cd22"
+    },
+    {
+      "file": "transformers/licenses/protobufjs/LICENSE",
+      "bytes": 1937,
+      "sha256": "49d6a1c9a623784c61c6cb70f773f3457faceb1914a13c8560a9823b7631950c"
+    },
+    {
+      "file": "transformers/transformers.js",
+      "bytes": 828163,
+      "sha256": "fe51cfe8ae79fd6cbb1abd0881fd13bbb2ddddf3745080e4580e9a90ef124cd8"
+    }
+  ]
+}

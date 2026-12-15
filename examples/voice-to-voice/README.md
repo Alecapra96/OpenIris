@@ -161,6 +161,47 @@ node examples/voice-to-voice/test/mock-servers.mjs --port 8900
 node scripts/serve.mjs --base / --proxy /lfm3=http://127.0.0.1:8900 --proxy /brain=http://127.0.0.1:8900
 ```
 
+## Other servers and protocols
+
+The Mode menu has three more entries, for speech models that take the turns themselves ("full duplex"): the page sends
+the microphone all the time and the model decides when to speak. [SERVERS.md](SERVERS.md) says what each server is, where
+its weights come from, how the lab started it, and what was measured.
+
+| `mode` | Server | What its code has met |
+|---|---|---|
+| `dialogue-sophon` | Sophon-Realtime v2 29B behind a small WebSocket bridge ([`servers/sophon_bridge.py`](servers/sophon_bridge.py)). Good answers, 2 to 5 s to the first sound in the lab, 24 GB of graphics memory | run against a real server in the lab |
+| `dialogue-haru` | Haru-4B on speech.cpp. Frame-by-frame duplex in real time; a research model whose answers are unreliable | run against a real server in the lab |
+| `realtime-duplex` | llama.cpp's `/v1/realtime` with a model that speaks while it listens. The lab had no such model | only ever run against a mock |
+
+"In the lab" means the lab's page. In this repository all three have only been run against the mock, like the two main
+modes. The menu on the page says the same beside each entry.
+
+- The address is the **Full-duplex server** field under Servers, or `server=<ws address>` in the page's address. Its
+  default is the address SERVERS.md starts that server on. The page connects directly, without the static server's proxy.
+- In these modes there is no turn decision of the page's, so the latency read-out is one figure, and "Turn ends after"
+  and "Interrupt by voice" do nothing: the model hears you and decides. Esc, the button and a tap silence the page at
+  once. Only the llama.cpp form can also be told to stop; Sophon's reply is muted until it is over and Haru is muted
+  until it pauses.
+- Sophon and Haru choose their voice when the server starts, so the Voice menu does not apply to them. Haru is sent a
+  character card made from the avatar's name and the persona box, not the prompt itself.
+- Use headphones: these servers hear the microphone all the time.
+
+Added files: `adapters/dialogue.js` (Sophon bridge and Haru), `adapters/duplex.js` (llama.cpp's full-duplex form),
+`adapters/index.js` (the menu entries), `duplex-session.js` (a conversation in which the model takes the turns),
+`servers/sophon_bridge.py` and `servers/ws_relay.py` (the lab's two helper scripts; they need Python packages and were
+not run from this repository). The mock serves all three: `node examples/voice-to-voice/test/mock-servers.mjs` prints
+their addresses.
+
+```bash
+node --test tests/voice-to-voice-protocols.test.mjs      # from the repository root
+```
+
+One spoken turn per protocol against the mock, in headless Chromium: what the server is sent first (the bridge: a system
+prompt; Haru: a character card at 24 kHz; llama.cpp: a session with no `output_modalities`), the microphone streamed all
+the time, a reply heard with a moving mouth and a caption, the reply ending by itself, the one-figure latency, hanging
+up, and Esc during a reply in the llama.cpp form. Not tested: any real server from this repository, the engine's `stop`
+message arriving in the page, Esc with Sophon or Haru, echo.
+
 ## Address options
 
 All optional. The panel on the page has the same settings.

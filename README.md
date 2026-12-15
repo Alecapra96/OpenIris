@@ -16,7 +16,7 @@ module and one model file.
 
 <sub>Recorded from the viewer in this repository. Click an avatar to hear it (a short WebM with sound).</sub>
 
-**Live: [the demo](https://mblakemore.github.io/OpenIris/examples/basic/) · [all five at once](https://mblakemore.github.io/OpenIris/examples/basic/grid.html) · [hologram for your phone](https://mblakemore.github.io/OpenIris/examples/hologram/) · [filler clips](https://mblakemore.github.io/OpenIris/examples/fillers/)**
+**Live: [the demo](https://mblakemore.github.io/OpenIris/examples/basic/) · [all five at once](https://mblakemore.github.io/OpenIris/examples/basic/grid.html) · [hologram for your phone](https://mblakemore.github.io/OpenIris/examples/hologram/) · [filler clips](https://mblakemore.github.io/OpenIris/examples/fillers/) · [a room of avatars](https://mblakemore.github.io/OpenIris/examples/room/) · [mouth drivers](https://mblakemore.github.io/OpenIris/examples/mouth-drivers/)**
 
 - **One module, one model file.** No build step, no dependencies, no server of its own. It runs in any browser with WebGL 2,
   phones included.
@@ -48,15 +48,20 @@ The short version: copy `viewer/` and one folder from `avatars/` into your site,
 
 Each folder has its own README with the steps and what was tested.
 
-| Example | What it shows |
-|---|---|
-| [`examples/basic/`](examples/basic/) · [live](https://mblakemore.github.io/OpenIris/examples/basic/) | **The demo.** Drag her head, hear her speak, a guided tour of her expressions, all five avatars, and a grid that drives them with one voice. `minimal.html` is the page to copy. |
-| [`examples/hologram/`](examples/hologram/) · [live](https://mblakemore.github.io/OpenIris/examples/hologram/) | **A hologram on your phone.** The 360° model shown four ways for a clear plastic pyramid standing on the screen. A cutting template is included. |
-| [`examples/agent-server/`](examples/agent-server/) | **A voice for any agent.** A small local server: your agent posts a line and she says it; what you say or type comes back as events. |
-| [`examples/agent-py/`](examples/agent-py/) | The same for [agent.py](https://github.com/mblakemore/agent): a `say` tool, turn hooks and an event monitor. |
-| [`examples/claude-code/`](examples/claude-code/) | The same for Claude Code: hooks that show her thinking, and commands to speak and listen. |
-| [`examples/fillers/`](examples/fillers/) · [live](https://mblakemore.github.io/OpenIris/examples/fillers/) | **Filler clips.** A short recorded "Sure, one moment." when the agent needs a few seconds, so the person knows they were heard. |
-| [`examples/voice-to-voice/`](examples/voice-to-voice/) | **Spoken conversation on your own machine.** A small audio model listens and speaks, Qwen 4 on llama.cpp thinks, and you can talk over her. |
+| Example | Live | What it shows |
+|---|---|---|
+| [`examples/basic/`](examples/basic/) | [live](https://mblakemore.github.io/OpenIris/examples/basic/) | **The demo.** Drag her head, hear her speak, a guided tour of her expressions, all five avatars, and a grid that drives them with one voice. `minimal.html` is the page to copy. |
+| [`examples/hologram/`](examples/hologram/) | [live](https://mblakemore.github.io/OpenIris/examples/hologram/) | **A hologram on your phone.** The 360° model shown four ways for a clear plastic pyramid standing on the screen. A cutting template is included. |
+| [`examples/agent-server/`](examples/agent-server/) |  | **A voice for any agent.** A small local server: your agent posts a line and she says it; what you say or type comes back as events. |
+| [`examples/agent-py/`](examples/agent-py/) |  | The same for [agent.py](https://github.com/mblakemore/agent): a `say` tool, turn hooks and an event monitor. |
+| [`examples/claude-code/`](examples/claude-code/) |  | The same for Claude Code: hooks that show her thinking, and commands to speak and listen. |
+| [`examples/fillers/`](examples/fillers/) | [live](https://mblakemore.github.io/OpenIris/examples/fillers/) | **Filler clips.** A short recorded "Sure, one moment." when the agent needs a few seconds, so the person knows they were heard. |
+| [`examples/voice-to-voice/`](examples/voice-to-voice/) |  | **Spoken conversation on your own machine.** A small audio model listens and speaks, Qwen 4 on llama.cpp thinks, and you can talk over her. |
+| [`examples/room/`](examples/room/) | [live](https://mblakemore.github.io/OpenIris/examples/room/) | **A room of avatars.** Two to nine avatars talk with each other over one shared line, one voice at a time, and you join by typing. One text model and one speech server serve every seat. The live link plays a recorded round. |
+| [`examples/reflex/`](examples/reflex/) | [live](https://mblakemore.github.io/OpenIris/examples/reflex/?demo=1) | **A fast front for a slow agent.** A small text model answers small talk within about a second and hands everything else to your agent with a holding line. Works with the agent server. |
+| [`examples/in-browser/`](examples/in-browser/) | [live](https://mblakemore.github.io/OpenIris/examples/in-browser/) | **The speech model in the tab.** LFM2.5-Audio runs in the browser on WebGPU: audio in, audio out, no server. The weights download on your click. |
+| [`examples/mouth-drivers/`](examples/mouth-drivers/) | [live](https://mblakemore.github.io/OpenIris/examples/mouth-drivers/) | **Three ways to move the mouth.** True timings, shapes estimated from the audio, and loudness alone, side by side on one clip with the numbers. |
+| [`examples/ai-commons/`](examples/ai-commons/) |  | **Claude on the UCSB AI Commons gateway** as the text model for the pages above: a small local bridge. agent.py and Claude Code connect to the gateway directly. |
 
 ## What is in the repository
 

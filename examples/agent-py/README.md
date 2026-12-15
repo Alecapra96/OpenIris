@@ -66,6 +66,17 @@ All paths are relative to the folder you run `agent.py` from. `KIT` is where thi
 If the server is not on `http://127.0.0.1:8766`, set `AVATAR_URL` (and `AVATAR_TOKEN` if it has a token) in the
 environment the agent starts in.
 
+## With the UCSB AI Commons gateway
+
+agent.py has the gateway built in, so the avatar needs nothing extra. Start the agent on it and the voice tools work
+the same way:
+
+```
+export AICOMMONS_BASE_URL="https://<stage>.execute-api.us-west-2.amazonaws.com/v1"
+export AICOMMONS_API_KEY="<key>"
+python agent.py --backend-main aicommons --backend-summary aicommons "your task"
+```
+
 ## What the agent sees
 
 ```

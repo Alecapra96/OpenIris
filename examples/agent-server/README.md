@@ -59,7 +59,7 @@ All bodies are JSON. Errors are `{"error": "..."}`.
 
 | Route | Body | Answer |
 |---|---|---|
-| `POST /v1/say` | `{"text": "...", "interrupt"?: true}` | `202 {"queued": true, "waiting": n, "pieces": n, "after_filler"?: "..."}`. `waiting` = lines ahead of it. `interrupt` replaces what is being said and what is queued. `after_filler` is the text of a filler clip the person has just heard for this turn. `503` when no page is open. |
+| `POST /v1/say` | `{"text": "...", "interrupt"?: true, "from"?: "..."}` | `202 {"queued": true, "waiting": n, "pieces": n, "after_filler"?: "..."}`. `waiting` = lines ahead of it. `interrupt` replaces what is being said and what is queued. `after_filler` is the text of a filler clip the person has just heard for this turn. `from` names who wrote the line when it is not the agent (the [reflex](../reflex) page sends `"reflex"`); it comes back on the line's `speaking` and `spoken` events. `503` when no page is open. |
 | `POST /v1/interrupt` | — | `204`. Stops her and drops the queue. |
 | `POST /v1/state` | `{"thinking": true\|false}` | `200`. The page shows her thinking (a glance away, a breath in). |
 | `GET /v1/events` | — | Server-sent events, one `data: {json}` per event; first a `hello`; a comment line every 15 s keeps the connection open. `?types=a,b` picks event types. |
@@ -75,10 +75,10 @@ Events (each also has `seq`, a running number):
 | `type` | Fields | Meaning |
 |---|---|---|
 | `hello` | `page`, `thinking`, `tts`, `filler`, `seq`, `boot` | First line of every stream. `boot` changes when the server restarts. |
-| `utterance` | `text`, `typed`? | The person said this (or typed it: `typed: true`). |
+| `utterance` | `text`, `typed`?, `reflex`?, `said`?, `note`? | The person said this (or typed it: `typed: true`). With the [reflex](../reflex) page in front: `reflex: "handled"` means the small model already answered with `said`, so do not answer again; `reflex: "escalated"` means the line is yours and the holding line `said` was already spoken. |
 | `interrupted` | `by` (`user`, `agent`, `page closed`), `dropped` | She was stopped and `dropped` lines were thrown away. After `by: "user"`, do not repeat what was cut off. |
-| `speaking` | `id`, `text` | A line started playing. |
-| `spoken` | `id`, `text` | A line finished playing. |
+| `speaking` | `id`, `text`, `from`? | A line started playing. |
+| `spoken` | `id`, `text`, `from`? | A line finished playing. |
 | `filler` | `clip`, `text`, `for`, `after_s` | A filler clip played for the line `for`. |
 | `session` | `change` (`started`, `ended`) | The avatar page connected or went away. |
 | `error` | `error`, `text` | A line could not be synthesised. |

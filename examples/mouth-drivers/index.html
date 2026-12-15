@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="dark">
+<title>OpenIris: three ways to move a mouth</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>Three ways to move a mouth</h1>
+  <p class="lede">One recorded line, three copies of one avatar. Each mouth is driven a different way: from the line's true timings, from shapes estimated out of the sound, or from loudness alone. Everything is worked out in this page; nothing is sent anywhere.</p>
+
+  <div class="controls">
+    <label class="field"><span>Avatar</span><select id="avatar"></select></label>
+    <label class="field"><span>Recorded line</span><select id="clip"></select></label>
+    <button id="play" class="primary" type="button" disabled>Play</button>
+  </div>
+  <p class="status" id="status" role="status" aria-live="polite">Loading…</p>
+
+  <div class="faces">
+    <figure class="cell" data-driver="timed"><figcaption><b>Timed</b><small>needs the timing of every character</small></figcaption><div class="stage" id="stage-timed"></div></figure>
+    <figure class="cell" data-driver="visemes"><figcaption><b>Shapes from audio</b><small>needs only the sound</small></figcaption><div class="stage" id="stage-visemes"></div></figure>
+    <figure class="cell" data-driver="loudness"><figcaption><b>Loudness</b><small>needs only the sound</small></figcaption><div class="stage" id="stage-loudness"></div></figure>
+  </div>
+
+  <label class="seek"><span>Time in the line: <b id="time">0.00 s</b></span><input id="seek" type="range" min="0" max="1" step="0.001" value="0" disabled></label>
+  <p class="plot-title">How open each mouth is, over the line</p>
+  <canvas class="plot" id="plot" width="1100" height="180" role="img" aria-label="Mouth opening over time for the three drivers. The numbers are in the table below."></canvas>
+  <p class="quote" id="clip-text"></p>
+
+  <div class="table-wrap">
+    <table id="numbers">
+      <thead><tr><th>Compared with the timed mouth</th><th data-driver="visemes">Shapes from audio</th><th data-driver="loudness">Loudness</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <p class="note">Each driver is run frame by frame at 60 pictures a second, as it would run while the line plays through a 0.12 s look-ahead delay. The timed mouth is the reference, not the truth: it is the viewer's own reading of the text.</p>
+  <p class="note"><a href="https://github.com/mblakemore/OpenIris/tree/main/examples/mouth-drivers#readme">What the numbers mean (README)</a> · <a href="https://github.com/mblakemore/OpenIris">OpenIris on GitHub</a></p>
+</main>
+<script type="module" src="page.js"></script>
+</body>
+</html>

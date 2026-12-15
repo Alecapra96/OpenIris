@@ -7,7 +7,7 @@
 //
 // One process serves the avatar page (and the kit's files it needs) and this API:
 //
-//   POST /v1/say        {"text", "interrupt"?}   -> 202 {"queued": true, "waiting": n, "pieces": n, "after_filler"?: "..."}
+//   POST /v1/say        {"text", "interrupt"?, "from"?}   -> 202 {"queued": true, "waiting": n, "pieces": n, "after_filler"?: "..."}
 //   POST /v1/interrupt                           -> 204
 //   POST /v1/state      {"thinking": bool}       -> 200
 //   POST /v1/filler     {"on": bool}             -> 200 (GET: the filler's status)
@@ -82,7 +82,7 @@ export async function startAgentServer(opt = {}) {
   }
   async function deliver(piece) {                                  // one sentence: synthesise (unless the browser speaks) and hand it to the page
     if (piece.epoch !== epoch) return;
-    const msg = { type: "say", id: piece.id, epoch: piece.epoch, text: piece.text, audio: null, timings: null };
+    const msg = { type: "say", id: piece.id, epoch: piece.epoch, text: piece.text, audio: null, timings: null, ...(piece.from ? { from: piece.from } : {}) };
     if (tts.synth) {
       try {
         const { wav, timings } = await tts.synth(stripTags(piece.text));
@@ -92,11 +92,11 @@ export async function startAgentServer(opt = {}) {
     }
     toPage(msg);
   }
-  function say(text, doInterrupt) {
+  function say(text, doInterrupt, from) {                          // from: who wrote the line when it is not the agent (examples/reflex)
     if (doInterrupt) interrupt("agent");
     const pieces = splitSentences(text), waiting = pending.size;
     for (const t of pieces) {
-      const piece = { id: "s" + nextId++, epoch, text: t };
+      const piece = { id: "s" + nextId++, epoch, text: t, ...(from ? { from } : {}) };
       pending.set(piece.id, piece);
       chain = chain.then(() => deliver(piece));                    // in order, one at a time: the first sentence reaches the page first
     }
@@ -106,14 +106,19 @@ export async function startAgentServer(opt = {}) {
   function fromPage(m) {                                           // what the page reports
     if (m.type === "utterance" && typeof m.text === "string" && m.text.trim()) {
       const text = m.text.trim().slice(0, 2000);
-      emit({ type: "utterance", text, ...(m.typed ? { typed: true } : {}) });
-      filler.utterance(text);
+      // A front end that hears the person first (examples/reflex) says what it did with the line: "handled" (it answered, `said`
+      // is its answer) or "escalated" (left to the agent; `said` is the holding line already spoken, `note` its reading of the line).
+      const cut = (v, n) => (typeof v === "string" && v.trim() ? v.trim().slice(0, n) : undefined), said = cut(m.said, 500), note = cut(m.note, 1500);
+      const front = m.reflex === "handled" || m.reflex === "escalated" ? { reflex: m.reflex, ...(said ? { said } : {}), ...(note ? { note } : {}) } : null;
+      emit({ type: "utterance", text, ...(m.typed ? { typed: true } : {}), ...front });
+      if (!front) filler.utterance(text);                           // the front end has spoken already: no filler clip on top of it
       return { listeners: listeners.size + (Date.now() - lastPoll < 10000 ? 1 : 0) };
     }
     if (m.type === "speech_start") { filler.userSpeaking(); if (pending.size) interrupt("user"); }
     const piece = pending.get(m.id);
-    if (m.type === "playing" && piece) emit({ type: "speaking", id: piece.id, text: stripTags(piece.text) });
-    if (m.type === "played" && piece) { pending.delete(m.id); emit({ type: "spoken", id: piece.id, text: stripTags(piece.text) }); }
+    const who = piece?.from ? { from: piece.from } : {};
+    if (m.type === "playing" && piece) emit({ type: "speaking", id: piece.id, text: stripTags(piece.text), ...who });
+    if (m.type === "played" && piece) { pending.delete(m.id); emit({ type: "spoken", id: piece.id, text: stripTags(piece.text), ...who }); }
     return {};
   }
   const status = () => ({ page: !!page, listeners: listeners.size, speaking: pending.size > 0, waiting: pending.size, thinking, epoch, tts: tts.name, filler: filler.status(), seq, boot });
@@ -163,7 +168,7 @@ export async function startAgentServer(opt = {}) {
         const b = await readJson(req);
         if (typeof b.text !== "string" || !/[\p{L}\p{N}]/u.test(stripTags(b.text))) return json(res, 422, { error: '"text" is required: the words to speak' });
         if (!page) return json(res, 503, { queued: false, error: "no avatar page is open: open the page and press Start" });
-        return json(res, 202, say(b.text.slice(0, 5000), b.interrupt === true));
+        return json(res, 202, say(b.text.slice(0, 5000), b.interrupt === true, typeof b.from === "string" ? b.from.trim().slice(0, 40) : ""));
       }
       if (p === "/v1/interrupt" && POST) { interrupt("agent"); res.writeHead(204); return res.end(); }
       if (p === "/v1/state" && POST) {

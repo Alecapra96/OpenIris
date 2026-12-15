@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https: blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="dark">
+<title>OpenIris: speech to speech in the browser</title>
+<link rel="stylesheet" href="../voice-to-voice/style.css">
+<link rel="stylesheet" href="in-browser.css">
+</head>
+<body data-state="off">
+<main class="page">
+  <section class="stage-wrap" aria-label="The avatar">
+    <div id="stage" class="stage" title="Tap to stop the avatar speaking"></div>
+    <div class="pill state" id="state" role="status" aria-live="polite">off</div>
+    <div class="pill user" id="user" data-speaking="false"><span id="user-text">microphone closed</span><span class="meter" aria-hidden="true"><i id="level"></i></span></div>
+    <div class="captions">
+      <p class="cap-note">Captions are the model's own text, shown as its audio is heard. There is no transcript of you: the model hears your voice directly.</p>
+      <p class="bubble" id="cap-her" aria-live="polite"></p>
+      <p class="latency" id="latency"></p>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <h1>Speech to speech, in this tab</h1>
+    <p class="lede">A speech model that runs in your browser on WebGPU and drives the avatar: your voice goes in as sound, its voice comes out as sound, and no server takes part. It answers in turns, after you stop speaking. <a href="https://github.com/mblakemore/OpenIris/tree/main/examples/in-browser#readme">README</a> · <a href="https://github.com/mblakemore/OpenIris">OpenIris on GitHub</a>.</p>
+
+    <details class="notice" id="download" open><summary>Before you start: a 2.28 GB download</summary>
+      <p><strong>Nothing is downloaded until you press the button below.</strong> Then your browser fetches the model's weights itself:</p>
+      <dl class="facts">
+        <dt>What</dt><dd>LFM2.5-Audio-1.5B by Liquid AI, 4-bit ONNX files, from the repository <a id="repo-link" rel="noopener"><code id="repo"></code></a> at revision <code id="revision"></code></dd>
+        <dt>Size</dt><dd><span id="bytes"></span> bytes (<span id="gigabytes"></span> GB)</dd>
+        <dt>From</dt><dd>huggingface.co, straight to this browser. This site hosts only the page and the code.</dd>
+        <dt>Kept</dt><dd>In this browser's Cache Storage for this site (named <code id="cache-name"></code>). Later visits load it from there in a few seconds. You can delete it below.</dd>
+        <dt>License</dt><dd>The weights and the code that runs them are under the <a href="vendor/lfm25-audio-demo/LICENSE.txt">LFM Open License v1.0</a>. It is not a permissive license: commercial use is licensed only for people and organizations with less than 10 million US dollars of annual revenue. It covers this example only, not the rest of OpenIris.</dd>
+        <dt>Needs</dt><dd>A desktop browser with WebGPU (it was run in Chromium only), a graphics card with roughly 4 GB of free memory (the lab measured 2.0 GB once loaded and 2.8 GB at the peak), and about 5 GB of RAM. It was run on one fast desktop card, where it only just kept up with speech: on a slower one expect gaps in the voice.</dd>
+      </dl>
+    </details>
+
+    <ul class="checks" id="checks" aria-label="What this browser has"><li>Checking this browser…</li></ul>
+
+    <div class="buttons"><button id="start" class="primary" type="button" disabled>Download the model (2.28 GB) and start</button><button id="interrupt" type="button" disabled>Interrupt (Esc)</button></div>
+    <progress id="progress" max="1" value="0" hidden aria-label="Model download"></progress>
+    <p class="status" id="status" role="status" aria-live="polite">Loading the avatar…</p>
+
+    <div class="row">
+      <label class="field"><span>Avatar</span><select id="avatar"></select></label>
+      <label class="field"><span>Mouth</span><select id="mouth"><option value="visemes">shapes from the audio</option><option value="loudness">loudness only</option></select></label>
+    </div>
+    <details><summary>Options</summary>
+      <label class="field"><span>Turn ends after (ms of silence)</span><input id="silence" type="number" min="200" max="2000" step="50" value="600"></label>
+      <label class="check"><input id="bargein" type="checkbox" checked><span>Interrupt by voice<small>Speaking over the avatar stops it. On loudspeakers you have to talk for about 0.4 s, clearly louder than its voice is at your microphone. Headphones are surest; Esc and a tap always work.</small></span></label>
+      <label class="check"><input id="hint" type="checkbox" checked><span>Use the reply text as a hint for the mouth<small>The text has no timings and runs ahead of the audio: it only weights which sounds are likely.</small></span></label>
+    </details>
+    <details><summary>Persona (the system prompt)</summary><textarea id="instructions" spellcheck="false" aria-label="The system prompt"></textarea></details>
+    <details open><summary>Latency per turn (ms)</summary>
+      <table id="turns"><thead><tr><th>turn</th><th>speech end → audio</th><th>turn decision</th><th>model</th><th>playout</th></tr></thead><tbody></tbody></table>
+    </details>
+    <details open><summary>Model speed per turn</summary>
+      <table id="speed"><thead><tr><th>turn</th><th>you (s)</th><th>first text (ms)</th><th>first audio (ms)</th><th>reply (s)</th><th>× real time</th></tr></thead><tbody></tbody></table>
+    </details>
+    <details><summary>Downloaded model</summary>
+      <p class="status" id="cache-state"></p>
+      <button id="forget" class="quiet" type="button">Delete the downloaded model from this browser</button>
+    </details>
+    <details><summary>Log</summary><pre class="log" id="log"></pre></details>
+  </aside>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

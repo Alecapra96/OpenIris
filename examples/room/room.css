@@ -1,0 +1,98 @@
+/* The room: a grid of avatars that share one line. No inline styles anywhere (the page carries a Content-Security-Policy). */
+:root {
+  --bg: #0f1013; --surface: #191a20; --surface-2: #22232b; --text: #ececf2; --muted: #a3a5b3; --faint: #8b8e9d;
+  --line: rgba(236, 236, 242, .12); --accent: #8fb0ff; --accent-ink: #0c1326; --bad: #ff8a7d; --ok: #4fdb8b; --warn: #f5c26b;
+  --s-off: #7d8090; --s-listening: #2ecc71; --s-thinking: #f5a623; --s-speaking: #3b82f6;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--text); font: 15px/1.5 var(--sans); }
+a { color: var(--accent); }
+code, pre { font-family: var(--mono); font-size: .88em; }
+[hidden] { display: none !important; }
+
+.page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); height: 100%; }
+
+/* The room */
+.room { position: relative; min-height: 320px; overflow: hidden; background: var(--bg); padding: 52px 14px 14px; display: flex; }
+.grid { flex: 1; min-height: 0; display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); }
+.grid[data-cols="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* One seat. The cell is a size container: the canvas is the largest box of the model's shape (704 x 793) that fits in it. */
+.cell { position: relative; min-height: 0; container-type: size; background: var(--bg); border-radius: 12px; overflow: hidden; border: 1px solid var(--line); transition: border-color .2s ease, box-shadow .2s ease; }
+.cell[data-seat-state="speaking"] { border-color: var(--s-speaking); box-shadow: 0 0 0 2px var(--s-speaking), 0 0 34px -10px var(--s-speaking); }
+.cell[data-seat-state="thinking"] { border-color: var(--s-thinking); box-shadow: 0 0 0 1px var(--s-thinking); }
+.cell > .stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.cell .stage-canvas, .cell .poster { display: block; width: min(100cqw, 100cqh * 704 / 793); height: min(100cqh, 100cqw * 793 / 704); }
+/* The avatar's still picture, over the canvas until its model has loaded. */
+.cell .poster { position: absolute; left: 50%; top: 50%; z-index: 1; transform: translate(-50%, -50%); object-fit: cover; opacity: .45; }
+.cell > .tag { position: absolute; left: 10px; top: 8px; z-index: 2; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 20px); font: 600 13px var(--sans); background: rgba(22, 23, 29, .8); padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; }
+.cell > .tag i { font: 11.5px var(--mono); font-style: normal; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.cell > .tag i:empty { display: none; }
+.cell[data-seat-state="speaking"] > .tag i { color: var(--s-speaking); }
+.cell[data-seat-state="thinking"] > .tag i { color: var(--s-thinking); }
+/* The wait a seat drew for the line, running out. */
+.cell > .wait { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--s-listening); opacity: .8; z-index: 2; }
+.cell > .say-bubble { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 2; margin: 0; padding: 7px 11px; border-radius: 14px 14px 14px 5px; font-size: 13.5px; line-height: 1.4;
+  max-height: 5.6em; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; text-wrap: pretty; pointer-events: none;
+  background: rgba(30, 32, 41, .84); border: 1px solid var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  opacity: 0; transform: translateY(5px); transition: opacity .6s ease, transform .6s ease; }
+.cell > .say-bubble:empty { display: none; }
+.cell > .say-bubble[data-show] { opacity: 1; transform: none; transition-duration: .18s; }
+
+.line-pill, .mode-pill { position: absolute; top: 12px; z-index: 3; display: flex; align-items: center; gap: 8px; padding: 5px 13px 5px 11px; border-radius: 999px; background: rgba(22, 23, 29, .82); border: 1px solid var(--line); font: 13px var(--mono); color: var(--muted); }
+.line-pill { left: 14px; max-width: calc(100% - 28px); }
+.mode-pill { right: 14px; padding: 5px 12px; color: var(--warn); border-color: rgba(245, 194, 107, .35); }
+.line-pill::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--s-off); }
+.line-pill[data-line="idle"] { color: var(--text); }
+.line-pill[data-line="idle"]::before { background: var(--s-listening); box-shadow: 0 0 10px var(--s-listening); }
+.line-pill[data-line="busy"] { color: var(--text); }
+.line-pill[data-line="busy"]::before { background: var(--s-speaking); box-shadow: 0 0 10px var(--s-speaking); }
+.line-pill[data-line="collision"]::before { background: var(--warn); box-shadow: 0 0 10px var(--warn); }
+
+/* The panel */
+.panel { overflow: auto; padding: 22px 22px 40px; background: var(--surface); border-left: 1px solid var(--line); }
+.panel h1 { font-size: 19px; margin: 0; letter-spacing: -.01em; }
+.lede { margin: 0 0 14px; color: var(--muted); font-size: 13.5px; }
+.notice { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(245, 194, 107, .35); background: rgba(245, 194, 107, .08); font-size: 13.5px; overflow-wrap: anywhere; }
+.notice p { margin: 0; }
+.field { display: block; margin: 0 0 12px; }
+.field > span { display: block; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--faint); margin-bottom: 4px; }
+.field small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+input[type="text"], input[type="password"], input[type="number"], select { width: 100%; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; }
+input:disabled, select:disabled { opacity: .55; }
+input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.buttons { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 10px; }
+button { padding: 9px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+button:disabled { opacity: .45; cursor: default; }
+.status { min-height: 1.5em; margin: 0 0 12px; font-size: 13.5px; color: var(--muted); overflow-wrap: anywhere; }
+.status[data-kind="error"] { color: var(--bad); }
+.status[data-kind="ok"] { color: var(--ok); }
+.say { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; margin: 4px 0 14px; }
+.say .field { margin: 0; }
+details { border-top: 1px solid var(--line); padding: 10px 0 2px; }
+summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+details > *:not(summary) { margin-top: 10px; }
+.transcript { list-style: none; margin: 10px 0 0; padding: 0; max-height: 46vh; overflow: auto; font-size: 13.5px; line-height: 1.45; }
+.transcript li { padding: 5px 0; border-bottom: 1px solid var(--line); color: var(--muted); }
+.transcript li b { color: var(--text); font-weight: 600; margin-right: 6px; }
+.transcript li.you b { color: var(--accent); }
+.transcript li.note { font: 12px var(--mono); color: var(--faint); }
+.log { max-height: 260px; overflow: auto; margin: 10px 0 0; padding: 10px; border-radius: 9px; background: #0b0c0f; color: var(--muted); font: 12px/1.45 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@media (max-width: 860px) {
+  /* A narrow screen: the room on top at its own height (every cell has the model's shape), then the panel. */
+  .page { grid-template-columns: 1fr; grid-template-rows: auto auto; height: auto; min-height: 100%; }
+  .room { min-height: 0; padding: 50px 10px 10px; display: block; }
+  .grid { gap: 8px; grid-auto-rows: auto; }
+  .cell { aspect-ratio: 704 / 793; }
+  .cell > .tag { left: 6px; top: 6px; font-size: 12px; padding: 2px 8px; gap: 6px; }
+  .cell > .say-bubble { left: 6px; right: 6px; bottom: 6px; padding: 5px 8px; font-size: 12px; line-height: 1.35; max-height: 3.6em; }
+  .grid[data-cols="3"] .cell > .tag i { display: none; }
+  .panel { border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
+}
+@media (prefers-reduced-motion: reduce) { .cell, .cell > .say-bubble { transition: none; } }

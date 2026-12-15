@@ -47,6 +47,7 @@
         <label class="field"><span>Text model name (optional)</span><input id="model" type="text" spellcheck="false" autocomplete="off"></label>
         <label class="field"><span>API key (optional)</span><input id="key" type="password" autocomplete="off" spellcheck="false"><small>Kept in this tab's memory only.</small></label>
       </div>
+      <label class="field" id="server-field" hidden><span>Full-duplex server (WebSocket)</span><input id="server" type="text" spellcheck="false" autocomplete="off"><small>A server that takes the turns itself, reached directly. <a href="https://github.com/mblakemore/OpenIris/blob/main/examples/voice-to-voice/SERVERS.md">SERVERS.md</a> says how to start each one and what to expect of it.</small></label>
       <label class="field" data-for="realtime"><span>Audio model (WebSocket)</span><input id="realtime" type="text" spellcheck="false" autocomplete="off"><small>The LFM3-Audio server's <code>/v1/realtime</code>, reached directly: the page's own server does not pass WebSockets on.</small></label>
     </details>
     <details><summary>Options</summary>

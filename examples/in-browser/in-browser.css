@@ -1,0 +1,19 @@
+/* What this page adds to ../voice-to-voice/style.css: the download notice, the checks and the progress bar. */
+.notice { margin: 0 0 14px; padding: 12px 14px 10px; border: 1px solid var(--line); border-left: 3px solid var(--s-thinking); border-radius: 10px; background: var(--surface-2); font-size: 13.5px; }
+.notice > summary { font-size: 14px; }
+.notice p { margin: 8px 0 0; color: var(--muted); }
+.notice strong { color: var(--text); }
+.facts { margin: 10px 0 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 12px; }
+.facts dt { color: var(--faint); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; padding-top: 2px; }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.checks { list-style: none; margin: 0 0 12px; padding: 0; font-size: 13.5px; }
+.checks li { position: relative; margin: 0 0 6px; padding-left: 18px; color: var(--muted); }
+.checks li::before { content: ""; position: absolute; left: 2px; top: .5em; width: 8px; height: 8px; border-radius: 50%; background: var(--s-off); }
+.checks li[data-kind="ok"]::before { background: var(--ok); }
+.checks li[data-kind="warn"]::before { background: var(--s-thinking); }
+.checks li[data-kind="bad"]::before { background: var(--bad); }
+.checks li[data-kind="bad"] { color: var(--text); }
+.buttons { flex-wrap: wrap; }
+progress { display: block; width: 100%; height: 8px; margin: 0 0 10px; accent-color: var(--accent); }
+.cap-note { margin: 0; max-width: 60ch; font-size: 12.5px; color: var(--muted); }
+button.quiet { font-weight: 500; font-size: 13px; padding: 6px 12px; }

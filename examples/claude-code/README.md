@@ -71,6 +71,14 @@ The paths below assume this repository is your project folder. Elsewhere, change
 
 6. **Talk.** Type a line in the avatar page, or use its Mic button.
 
+## With the UCSB AI Commons gateway
+
+The gateway speaks the Messages API, so Claude Code can use it directly. Nothing about the avatar changes:
+
+```
+ANTHROPIC_BASE_URL="$AICOMMONS_BASE_URL" ANTHROPIC_API_KEY="$AICOMMONS_API_KEY" claude
+```
+
 ## The MCP server instead of the commands
 
 Register it in your project's `.mcp.json` (or with `claude mcp add`; see Claude Code's MCP documentation):

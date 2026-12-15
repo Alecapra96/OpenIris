@@ -1,0 +1,3 @@
+https://huggingface.co/spaces/LiquidAI/LFM2.5-Audio-1.5B-transformers-js/resolve/e37d7f673ee961a10bf82b0dbd9966679a7708db/
+revision e37d7f673ee961a10bf82b0dbd9966679a7708db
+audio-model.js: modified (see its first lines). audio-processor.js: verbatim. LICENSE.txt: the Space's LICENSE file, verbatim, renamed so that a static host serves it as text.

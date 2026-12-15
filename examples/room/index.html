@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' http: https: ws: wss: blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="dark">
+<title>OpenIris: a room of avatars on one line</title>
+<link rel="stylesheet" href="room.css">
+</head>
+<body data-state="off">
+<main class="page">
+  <section class="room" aria-label="The room">
+    <div class="line-pill" id="line" role="status" aria-live="polite" data-line="off">line: off</div>
+    <div class="mode-pill" id="mode" hidden></div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <aside class="panel">
+    <h1>A room on one line</h1>
+    <div class="buttons"><button id="start" class="primary" type="button" disabled>Start</button><button id="switch" type="button" hidden></button></div>
+    <p class="status" id="status" role="status" aria-live="polite">Loading the avatars…</p>
+    <p class="lede">Several avatars talk <strong>with each other</strong>, and you can join by typing. They share one line the way stations share a wire: each waits until the line is free and then a random moment, the first one takes the line and speaks, the others hold until it is free again. One text model writes every seat's lines and one speech model gives every seat a voice, both on your own machine: the <a href="https://github.com/mblakemore/OpenIris/tree/main/examples/room#readme">README</a> says how. <a href="https://github.com/mblakemore/OpenIris">OpenIris on GitHub</a>.</p>
+
+    <div class="notice" id="notice" hidden>
+      <p id="notice-text"></p>
+    </div>
+
+    <form class="say" id="say-form">
+      <label class="field"><span>Say something to the room</span><input id="say" type="text" autocomplete="off" placeholder="You get the line at the next turn" disabled></label>
+      <button id="say-send" type="submit" disabled>Send</button>
+    </form>
+
+    <label class="field" data-for="live"><span>What they talk about</span><input id="topic" type="text" autocomplete="off" value="Would you rather live by the sea or in the mountains, and why?"></label>
+    <div class="row">
+      <label class="field"><span>Seats</span><select id="seats"></select></label>
+      <label class="field"><span>Stop after (turns)</span><input id="turns" type="number" min="1" max="500" step="1" value="30"></label>
+    </div>
+
+    <details id="servers" data-for="live"><summary>Servers</summary>
+      <label class="field"><span>Speech model (http)</span><input id="lfm3" type="text" spellcheck="false" autocomplete="off"><small>A server with <code>POST /v1/audio/speech</code> that streams PCM, such as LFM3-Audio on llama.cpp. It makes every voice in the room, one sentence at a time. The default is this page's own server, which passes <code>/lfm3</code> on when it was started with <code>--proxy</code>.</small></label>
+      <label class="field"><span>Text model (http)</span><input id="brain" type="text" spellcheck="false" autocomplete="off"><small>Any OpenAI-style chat server (<code>/v1/chat/completions</code>). It writes every seat's lines. The default is <code>/brain</code> on this page's own server.</small></label>
+      <div class="row">
+        <label class="field"><span>Text model name (optional)</span><input id="model" type="text" spellcheck="false" autocomplete="off"></label>
+        <label class="field"><span>API key (optional)</span><input id="key" type="password" autocomplete="off" spellcheck="false"><small>Kept in this tab's memory only.</small></label>
+      </div>
+    </details>
+
+    <details open><summary>Transcript</summary><ol class="transcript" id="transcript" aria-live="polite"></ol></details>
+    <details><summary>Log</summary><pre class="log" id="log"></pre></details>
+  </aside>
+</main>
+<script type="module" src="room.js"></script>
+</body>
+</html>
