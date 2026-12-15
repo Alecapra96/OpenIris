@@ -59,7 +59,7 @@
 <script type="module">
 import { OpenAvatarViewer } from "../../viewer/openavatar-viewer.js";
 import { createBehaviour, analyseClip } from "../../viewer/openavatar-behaviour.js";
-import { AVATARS, GRID, fillPicker, qualityFromUrl, modelUrl, keepQuery } from "./avatars.js";
+import { AVATARS, GRID, fillPicker, qualityFromUrl, modelUrl, keepQuery, homeZoomFor } from "./avatars.js";
 import { REST_MOOD, lines, loadLine as fetchLine, createTour, BEHAVIOUR_CONFIG, personaFor, heardTime } from "./tour.js";
 const $ = id => document.getElementById(id);
 // five models on one page: the small ones (about 28 MB each) unless ?quality= says otherwise
@@ -151,7 +151,7 @@ async function load() {
               frame: s => { const tx = `${(s.n / 1000).toFixed(0)}k · ${s.fps.toFixed(0)} fps`; if (c.statTx !== tx) { c.statTx = tx; c.stat.textContent = tx; } showFps();   // the text changes once a second
                 if (leader === c.i) { const bp = v.basePose; for (const o of cards) if (o !== c && o.v) o.v.setPose({ yaw: bp.yaw, pitch: bp.pitch, zoom: bp.zoom }); } } }
       });
-      v.setPose({ zoom: HOME_ZOOM }); c.bin = null;
+      v.setPose({ zoom: homeZoomFor(c.p, HOME_ZOOM) }); c.bin = null;
       c.v = v; c.msg.hidden = true; onScreen.observe(c.canvas);
       v.on("word", () => { c.words++; });
       c.aud = voiceEl;                                      // every card on the one voice: its viewer taps it, it plays once
@@ -198,7 +198,7 @@ $("play").onclick = async () => {
     const pr = voiceEl.play(); if (pr && pr.catch) pr.catch(() => { for (const c of cards) if (c.b) c.b.yield(); round = null; label(false); });
   }, 700);
 };
-$("reset").onclick = () => { leader = -1; for (const c of cards) if (c.v) { if (c.b) c.b.pauseDirector(3); c.v.setPose({ yaw: 0, pitch: 0, zoom: HOME_ZOOM }, { easeS: 0.12 }); } };
+$("reset").onclick = () => { leader = -1; for (const c of cards) if (c.v) { if (c.b) c.b.pauseDirector(3); c.v.setPose({ yaw: 0, pitch: 0, zoom: homeZoomFor(c.p, HOME_ZOOM) }, { easeS: 0.12 }); } };
 $("clip").onchange = () => { if (pending || !voiceEl.paused) stop(); };
 addEventListener("keydown", e => { if (e.code === "Space" && !(e.target && /^(INPUT|SELECT|BUTTON|A)$/.test(e.target.tagName))) { e.preventDefault(); $("play").click(); } });
 load();

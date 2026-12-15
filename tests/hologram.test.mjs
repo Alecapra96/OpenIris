@@ -153,6 +153,29 @@ test("desktop, 360 model: layout, and the settings are remembered", { timeout: 3
   await page.close();
 });
 
+test("swap and trim default off, and Trim nudges only the left/right (odd) sides, not front/back", { timeout: 300_000 }, async () => {
+  const page = await open("?size=tiny", DESKTOP);
+  await tapStart(page);
+  assert.equal(await page.evaluate(() => __hologram.settings.swap), false, "swap is off by default");
+  assert.equal(await page.evaluate(() => __hologram.settings.trim), 0, "trim is 0 by default");
+  await showPanel(page);
+  await page.uncheck("#rotate");                                  // freezes S.angle at 0: every side's own-angle formula becomes exact, not a moving target
+  await page.locator("#trim").fill("15");
+  assert.equal(await page.evaluate(() => __hologram.settings.trim), 15);
+
+  // turn() advances S.side, then sets the camera for *that* side; sampling pose.orbit right after is deterministic
+  // with rotate off (setPose() applies at once - see openavatar-viewer.js's applyPose()), so no frame wait is needed.
+  const angularDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+  const sampleAfter = side => page.evaluate(s => { __hologram.state.side = s; __hologram.turn(); return __hologram.state.viewer.pose.orbit; }, side);
+  const EPS = 0.01;
+  assert.ok(Math.abs(angularDiff(await sampleAfter(0), Math.PI / 2 + 15 * Math.PI / 180)) < EPS, "side 1 (right): a quarter turn plus the 15° trim");
+  assert.ok(Math.abs(angularDiff(await sampleAfter(1), Math.PI)) < EPS, "side 2 (back/bottom): a half turn, trim does not apply to an even side");
+  assert.ok(Math.abs(angularDiff(await sampleAfter(2), -Math.PI / 2 + 15 * Math.PI / 180)) < EPS, "side 3 (left): three quarter turns plus the 15° trim");
+  assert.ok(Math.abs(angularDiff(await sampleAfter(3), 0)) < EPS, "side 0 (front/top): back to no turn, trim does not apply");
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
 test("phone, front avatar (?avatar=iris): the same view four times, a clip moves the mouth", { timeout: 300_000 }, async () => {
   const page = await open("?size=tiny&avatar=iris", PHONE);
   await tapStart(page);

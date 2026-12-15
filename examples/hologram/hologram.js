@@ -30,7 +30,7 @@ const VIEWS = [
   { dx: 0, dy: 1, roll: Math.PI },           // bottom (S)
   { dx: -1, dy: 0, roll: -Math.PI / 2 },     // left (W)
 ];
-const DEFAULTS = { size: 30, gap: 10, bright: 100, zoom: 100, flip: false, loop: false, rotate: true, around: true, swap: false, helpSeen: false };
+const DEFAULTS = { size: 30, gap: 10, bright: 100, zoom: 100, flip: false, loop: false, rotate: true, around: true, swap: false, trim: 0, helpSeen: false };
 const settings = { ...DEFAULTS };
 try { Object.assign(settings, JSON.parse(localStorage.getItem(STORE_KEY) || "{}")); } catch (e) { /* storage blocked or corrupt: use the defaults */ }
 function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(settings)); } catch (e) { /* not remembered */ } }
@@ -130,6 +130,12 @@ document.addEventListener("fullscreenchange", relayout);
 // frame just drawn belongs to side S.side; it is kept, and the camera is then moved a quarter turn on for the next
 // side. Square k (top, right, bottom, left) sees the bust from S.angle + k * 90 degrees ("Swap left and right"
 // reverses the order, for pyramids that show the sides the other way round). Called after every rendered frame.
+//
+// "Left/right trim": the quarter turns were worked out on paper (see the README), and a real pyramid's four faces
+// need not be exactly 90 degrees apart in practice - a small, consistent error there would show up as the left and
+// right faces (odd S.side) sitting a little short of, or past, where the front and back faces (even S.side) say
+// they should be, the two pairs needing to visibly "catch up" with each other. Trim nudges only the odd sides by a
+// few degrees either way to close that gap; it is a hand calibration against one real pyramid, not a derived value.
 function turn() {
   const v = S.viewer, now = performance.now(), dt = Math.min(0.2, (now - S.lastTurn) / 1000); S.lastTurn = now;
   if (!v || !S.orbit) return;
@@ -138,7 +144,8 @@ function turn() {
     keepSide(S.side);
     if (settings.rotate) S.angle += dt * TURN_RAD_PER_S; else S.angle = 0;
     S.side = (S.side + 1) % 4;
-    v.setPose({ orbit: S.angle + (settings.swap ? -1 : 1) * S.side * Math.PI / 2 });
+    const trim = S.side % 2 ? (settings.trim || 0) * Math.PI / 180 : 0;
+    v.setPose({ orbit: S.angle + (settings.swap ? -1 : 1) * S.side * Math.PI / 2 + trim });
     return;
   }
   if (!settings.rotate) return;
@@ -147,8 +154,9 @@ function turn() {
 }
 function syncRotate() {
   $("rotateRow").hidden = !S.orbit; $("rotate").checked = !!settings.rotate;
-  $("aroundLbl").hidden = $("swapLbl").hidden = !(S.orbit && S.full);
+  $("aroundLbl").hidden = $("swapLbl").hidden = $("trimRow").hidden = !(S.orbit && S.full);
   $("around").checked = !!settings.around; $("swap").checked = !!settings.swap; $("swap").disabled = !settings.around;
+  $("trim").value = settings.trim || 0; $("trimO").textContent = (settings.trim || 0) + "°"; $("trim").disabled = !settings.around;
 }
 function resetSides() { sideCache.fill(null); S.side = 0; if (S.viewer && S.orbit) S.viewer.setPose({ orbit: S.angle }); }
 
@@ -313,6 +321,9 @@ function syncFlip() { $("flip").setAttribute("aria-pressed", String(!!settings.f
 $("rotate").onchange = () => { settings.rotate = $("rotate").checked; save(); if (S.viewer && S.orbit && !settings.rotate) { S.angle = 0; S.viewer.setPose({ orbit: 0 }); } };
 $("around").onchange = () => { settings.around = $("around").checked; save(); resetSides(); syncRotate(); };
 $("swap").onchange = () => { settings.swap = $("swap").checked; save(); resetSides(); };
+$("trim").addEventListener("input", () => { settings.trim = +$("trim").value; $("trimO").textContent = settings.trim + "°"; save(); resetSides(); });
+$("trim").addEventListener("pointerdown", () => seeThrough(true));
+for (const ev of ["input", "pointerup", "pointercancel", "change"]) $("trim").addEventListener(ev, () => seeThrough(false));
 $("flip").onclick = () => { settings.flip = !settings.flip; syncFlip(); save(); blit(); };
 syncFlip();
 $("loop").onchange = () => { settings.loop = $("loop").checked; save(); if (settings.loop && S.src && player.ended) player.dispatchEvent(new Event("ended")); if (!settings.loop) clearTimeout(S.loopTimer); };
@@ -341,7 +352,7 @@ if (OpenAvatarViewer.loadLexicon) OpenAvatarViewer.loadLexicon();   // pronounci
 // For the browser tests and for poking around in the console. squares() gives each view's centre, side and turn in
 // drawing-buffer pixels of #screen, in the order top, right, bottom, left.
 globalThis.__hologram = {
-  state: S, settings,
+  state: S, settings, turn,
   get ready() { return S.ready; }, get started() { return S.started; }, get around() { return aroundOn(); },
   squares: () => (syncScreen(), layout().map(b => ({ cx: b.cx * sdpr, cy: b.cy * sdpr, s: b.s * sdpr, roll: b.roll }))),
 };

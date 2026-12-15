@@ -113,22 +113,41 @@ who keeps answers to one to three plain spoken sentences. It is editable on the 
 instructions". A fixed line is always added after it, teaching the one expression tag a reply may carry
 (`[smile]`, `[nod]`, …), which the avatar performs and never speaks.
 
+## What she can do besides talk
+
+Two more abilities, taught the same way as her expression tags above (the same fixed line in `gateway.js`'s
+`FACE_HINT`, never shown in the editable persona box): a tag of her own choosing, in her own reply, performed and
+never spoken.
+
+- **`[look:left]`, `[look:right]`, `[look:center]`** turn her head that way — an eased camera move
+  (`stage.viewer.setPose({ yaw }, { easeS })`), not a new expression in the viewer itself.
+- **`[switch:<name>]`** (`iris`, `sofia`, `marcus`, `nova` or `nami`) becomes a different avatar mid-call, the same
+  `loadAvatar()` the pickers use — but without interrupting the very turn that asked for it: any sentence still to
+  come in that same reply speaks as the new face once it has loaded, not lost. She is told to switch when asked for
+  someone else by name, or any time she judges it genuinely fits the moment — sparingly, and saying something as
+  she does it, not silently.
+
+Either tag may appear once, between sentences, in an otherwise ordinary reply (`"Let me check. [look:left] Yes,
+that's the one."`); `app.js`'s `applyActions()` strips it out of what is spoken or shown before it ever reaches the
+transcript, the TTS call, or the viewer's own tag parser.
+
 ## Known limits
 
 - **No demo mode.** Nothing here plays without a real base URL and a real key; a scripted call was deliberately
   left out of this example.
 - **No passcode or lock screen.** The base-URL-and-key sheet in front of the call is the whole gate: there is
   nothing narrower, such as a code that unlocks only the microphone.
-- **The model's memory of a turn is only what she actually said.** Each sentence is added to history as it is
-  spoken, so interrupting her partway through a reply leaves exactly the sentences already queued in her memory of
-  the conversation, not the rest she never got to — the opposite risk from before: she may now "remember" starting
-  an answer she did not finish, rather than one she never started. Either way, the transcript on screen only ever
-  shows what was actually queued to speak.
+- **The model's memory of a turn is only what she actually said (and did).** Each sentence, tag included, is added
+  to history as it is spoken or performed, so interrupting her partway through a reply leaves exactly what she
+  actually got to say or do, not the rest she never reached — the opposite risk from before: she may now "remember"
+  starting an answer, or a switch, she did not finish. Either way, the transcript on screen only ever shows what was
+  actually queued to speak.
 - **Echo with loudspeakers is untested**, as in `../voice-to-voice/`: every automated run used a stand-in for your
   voice, never a real microphone. Use headphones if barge-in by voice does not behave.
 - Browser speech recognition and speech synthesis vary a great deal by browser and operating system; only Chromium
   was tried, and only with its fake microphone and no installed voice (see Tests).
-- No memory between page loads, and no tools: this is a short call, not an agent.
+- No memory between page loads: this is a short call, not an agent. Her two abilities above are fixed, built-in
+  actions, not a general tool-calling mechanism (no OpenAI "tools"/`tool_calls` - see `app.js`'s own comment on why).
 - An API key typed into a published, public page is visible to anyone who opens that tab's network inspector while
   the call is live; it is never written to storage or logged, but the page itself cannot stop someone looking over
   your shoulder at your screen or your browser's own tools. **This applies doubly to an ElevenLabs key** — see
@@ -149,6 +168,9 @@ node --test tests/phone.test.mjs      # from the repository root
 - **Switching avatars**, both before a call (the sheet's own picker) and during one (the call screen's picker):
   neither reloads the page or loses an already-typed base URL and key; a mid-call switch interrupts whatever she
   was saying and keeps the same transcript and conversation going as the new avatar once it has loaded.
+- **Her own two abilities**: `[look:left]`/`[look:right]`/`[look:center]` turns her head without ever being spoken
+  or shown; `[switch:<name>]` switches her face mid-reply without a page reload, without interrupting the rest of
+  that same reply, and without losing the conversation so far - neither tag is ever shown in the transcript.
 - **The voice picker**: `voiceNameFor`'s own unit tests cover the exact-region preference (an installed `en-GB`
   voice no longer answers an `en-US` request when an `en-US` one is also installed) and `listVoices`/
   `resolveVoices`; the page's own **Her voice** dropdown lists whatever the browser reports (nothing, in headless
@@ -168,4 +190,6 @@ node --test tests/phone.test.mjs      # from the repository root
 **Not tested:** any real gateway, Hugging Face endpoint, server of your own, or real ElevenLabs account; a real
 microphone or a real installed voice (headless Chromium has neither; the live-round test drives the page through
 typed input, not speech); a real CORS refusal from a real other-origin server; any browser but Chromium; a long call
-(context growth, many turns).
+(context growth, many turns); a model that reliably chooses to use `[look:…]`/`[switch:…]` on its own (every test
+here puts the tag directly in the stand-in's reply - whether a real model reaches for them, and how often, depends
+on the model).

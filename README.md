@@ -1,5 +1,7 @@
 # OpenIris
 
+<p align="center"><a href="examples/hologram/"><img src="media/iris_hologram.jpg" width="100%" alt="Iris shown four ways for a hologram pyramid"></a></p>
+
 Talking avatars for the browser. A photoreal head that speaks with your audio, drawn live with WebGL 2 from one JavaScript
 module and one model file.
 

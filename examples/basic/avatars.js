@@ -3,15 +3,22 @@
 
 // sub: a short description shown under the name. pron: the pronoun for "Hear her speak" and "turn her head".
 // voice: the avatar has its own recording of the two demo lines in clips/<voice>_hello / _story (.mp3 + .json).
+// homeZoom: each model's own default camera distance is baked in at capture time and is not identical avatar to
+// avatar; most sit close enough together that one shared zoom (HOME_ZOOM, set by the page) looks consistent across
+// all five, but Marcus's is noticeably closer, cropping tighter than the others at the same zoom - this multiplies
+// the page's own HOME_ZOOM for that one avatar only, so every card (or the single-avatar page) frames the same
+// amount of head and shoulders. 1 = no correction, the default for every avatar that does not need one.
 export const AVATARS = [
   { id: "iris",   name: "Iris",   sub: "woman, 30s",        pron: "her" },
   { id: "sofia",  name: "Sofia",  sub: "woman, late 20s",   pron: "her" },
-  { id: "marcus", name: "Marcus", sub: "man, early 30s",    pron: "him", voice: "marcus" },
+  { id: "marcus", name: "Marcus", sub: "man, early 30s",    pron: "him", voice: "marcus", homeZoom: 1.27 },
   { id: "nova",   name: "Nova",   sub: "android",           pron: "it" },
   { id: "nami",   name: "Nami",   sub: "water spirit, 20s", pron: "her" },
 ];
 export const GRID = "grid";
 export const byId = id => AVATARS.find(p => p.id === id) || null;
+// HOME_ZOOM (a page's own shared home-framing zoom) corrected for the avatar's own homeZoom, if it has one.
+export const homeZoomFor = (p, HOME_ZOOM) => HOME_ZOOM * (p?.homeZoom || 1);
 
 const query = new URLSearchParams(location.search);
 

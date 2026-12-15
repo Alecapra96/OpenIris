@@ -104,10 +104,13 @@ function freshCanvas() {
  * over the same canvas (see freshCanvas()). If the new one fails to load, `stage` is left null and every call site
  * that touches it already allows for that (see the null checks below).
  */
-async function loadAvatar(id) {
+async function loadAvatar(id, { soft = false } = {}) {
   if (!AVATARS.includes(id) || loadingAvatar) return;
   loadingAvatar = true;
-  if (live) { interrupt(); addNote(`Loading ${name(id)}…`); }
+  // soft: she asked to switch her own face mid-reply (see applyActions() below). The turn that asked for it keeps
+  // going - any sentence still to come in this same reply speaks as the new face once it has loaded - rather than
+  // being cut off the way a person picking a different avatar from the menu correctly does interrupt her.
+  if (live) { if (!soft) interrupt(); addNote(`${soft ? "Switching to" : "Loading"} ${name(id)}…`); }
   avatar = id;
   $("avatar").value = id; $("avatar-live").value = id;
   $("title").textContent = "Call " + name(id);
@@ -190,6 +193,24 @@ async function speak(text, bubbleId, signal) {
   return id;
 }
 
+// The two abilities she has beyond speaking, both given the same way her [smile]/[nod] expressions already are: a
+// tag in the reply's own text, taught in gateway.js's FACE_HINT, never spoken. A head turn is immediate (an eased
+// camera move); a switch awaits loadAvatar() itself, so any sentence still to come in the same reply is queued on
+// the new face once it has loaded, not lost.
+const LOOK_YAW = { left: 0.35, right: -0.35, center: 0 };   // radians; sign checked against the viewer directly - "left" is the viewer's left, as on a video call
+/** Strips [look:left|right|center] and [switch:<avatarid>] out of `text` and performs them.
+ * @returns {Promise<{ text: string, acted: boolean }>} the text with every such tag removed (and extra spaces
+ * collapsed), and whether any tag was found - a reply that was nothing *but* tags still counts as a real turn. */
+async function applyActions(text) {
+  const found = [];
+  const clean = String(text).replace(/\[(look|switch):([a-z]+)\]/gi, (_, kind, value) => { found.push({ kind: kind.toLowerCase(), value: value.toLowerCase() }); return " "; }).replace(/\s+/g, " ").trim();
+  for (const a of found) {
+    if (a.kind === "look" && a.value in LOOK_YAW) stage?.viewer.setPose({ yaw: LOOK_YAW[a.value] }, { easeS: 0.6 });
+    else if (a.kind === "switch" && AVATARS.includes(a.value) && a.value !== avatar) await loadAvatar(a.value, { soft: true });
+  }
+  return { text: clean, acted: found.length > 0 };
+}
+
 function interrupt() {
   turnAbort?.abort();
   const was = speakingId && stage?.drop();   // drop() also empties the queue, so any sentence spoken but not yet heard is dropped too
@@ -205,21 +226,24 @@ async function converse(text) {
   setThinking(true);
   const ac = new AbortController(); turnAbort = ac;
   const common = { baseUrl: $("base-url").value, apiKey: $("api-key").value, model: $("model").value, messages: [{ role: "system", content: systemPrompt($("persona").value) }, ...capHistory(messages)], signal: ac.signal };
-  let bubbleId = null;
+  let bubbleId = null, acted = false;
   try {
     for await (const sentence of streamReply(common)) {
       if (ac.signal.aborted) return;
-      if (bubbleId === null) { setThinking(false); $("corsnote").hidden = true; }   // she starts speaking the moment the first sentence is ready, long before the rest has arrived
-      bubbleId = await speak(sentence, bubbleId, ac.signal);
+      const { text: spoken, acted: didAct } = await applyActions(sentence);
+      if (didAct) acted = true;
+      if (bubbleId === null && (spoken || didAct)) { setThinking(false); $("corsnote").hidden = true; }   // she starts speaking the moment the first sentence is ready, long before the rest has arrived
+      if (spoken) bubbleId = await speak(spoken, bubbleId, ac.signal);
       // Each sentence joins her memory of the conversation the moment it is queued to speak, so an interruption
-      // partway through a reply leaves exactly what she actually got to say, not the rest she never started.
+      // partway through a reply leaves exactly what she actually got to say, not the rest she never started - tags
+      // and all, so she remembers having turned her head or switched her own face, not just the words around it.
       const tail = messages[messages.length - 1];
       if (tail?.role === "assistant") tail.content += " " + sentence; else messages.push({ role: "assistant", content: sentence });
     }
-    if (bubbleId === null) throw new Error("The text model gave an empty reply.");
+    if (bubbleId === null && !acted) throw new Error("The text model gave an empty reply.");
   } catch (error) {
     if (ac.signal.aborted) return;
-    if (bubbleId !== null) { setThinking(false); addNote(error.message); return; }   // she had already started speaking: report it plainly, don't start over
+    if (bubbleId !== null || acted) { setThinking(false); addNote(error.message); return; }   // she had already started speaking or acting: report it plainly, don't start over
     if (error.cors) { setThinking(false); addNote(error.message); $("corsnote").hidden = false; return; }
     // Nothing was ever spoken, and this did not look like a CORS refusal: the far end may simply not support
     // `stream: true`. One plain, non-streamed request is tried before giving up.
@@ -227,7 +251,9 @@ async function converse(text) {
       const reply = await askGateway(common);
       if (ac.signal.aborted) return;
       setThinking(false); $("corsnote").hidden = true;
-      await speak(reply, null, ac.signal); messages.push({ role: "assistant", content: reply });
+      const { text: spoken } = await applyActions(reply);
+      if (spoken) await speak(spoken, null, ac.signal);
+      messages.push({ role: "assistant", content: reply });
     } catch (error2) {
       if (ac.signal.aborted) return;
       setThinking(false); addNote(error2.message); $("corsnote").hidden = !error2.cors;

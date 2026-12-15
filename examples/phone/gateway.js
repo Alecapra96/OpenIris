@@ -3,6 +3,7 @@
 // <base>/v1/chat/completions, GET <base>/v1/models, Authorization: Bearer <key>), Hugging Face's router, or any
 // https server of your own.
 import { brainApi, canonTags, tidySpoken, createSentences, streamChat } from "../voice-to-voice/adapters/brain.js";
+import { AVATARS } from "../agent-server/stage.js";
 
 export const DEFAULT_MODEL = "claude-v5.5-sonnet";
 
@@ -22,7 +23,12 @@ export const IRIS_PERSONA = "You are Iris, a warm and helpful voice assistant wi
 
 /** Added to the persona, fixed: the one thing every reply may carry for the avatar to perform. */
 export const FACE_HINT = "You have a face. A reply may carry one expression tag, at most one, right before the words " +
-  "it goes with, from this list only: [smile], [warm], [nod], [curious], [brow], [hmm], [concern]. Tags are never read aloud.";
+  "it goes with, from this list only: [smile], [warm], [nod], [curious], [brow], [hmm], [concern]. Tags are never read aloud.\n\n" +
+  "You can also turn your head and change which face you speak with. Either of these may appear on its own, between " +
+  "sentences, never inside one: [look:left], [look:right] or [look:center] turns your head that way (not spoken); " +
+  `[switch:<name>] becomes a different avatar mid-call, keeping the same conversation (names: ${AVATARS.join(", ")} - ` +
+  "use the exact name, lower case). Switch when the person asks for someone else by name, or any time it genuinely " +
+  "fits the moment - but sparingly, not every reply, and say something as you do it rather than switching silently.";
 
 /** Shown when the direct call fails the way a missing CORS header would (see the README's caveat). */
 export const CORS_HELP = "Could not reach that address from this page. A browser only calls another address when it " +

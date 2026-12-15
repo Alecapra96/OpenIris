@@ -129,3 +129,51 @@ test("grid.html: all five faces load and speak the shared line", { timeout: 600_
     assert.deepEqual(page.errors, []);
   } finally { await page.close(); }
 });
+
+// Each avatar's model has its own baked-in default camera distance (Marcus's noticeably closer than the others), so the
+// shared "home" zoom alone crops him tighter; avatars.js's homeZoomFor() corrects for that per avatar. Checked relative
+// to Iris (whose correction is 1, i.e. none) rather than against a hard-coded zoom, so the page's own HOME_ZOOM can change.
+// Each avatar's own correction (avatars.js's homeZoom field, 1 if absent) is read straight from the source, not duplicated here.
+async function homeZoomOf(id) {
+  const src = await (await fetch(ctx.url + "examples/basic/avatars.js")).text();
+  const entry = src.match(new RegExp(`id:\\s*"${id}"[^}]*`));
+  const m = entry && entry[0].match(/homeZoom:\s*([\d.]+)/);
+  return m ? +m[1] : 1;
+}
+
+test("grid.html: every avatar's card is zoomed by its own homeZoom correction, so Marcus frames like the others", { timeout: 600_000 }, async () => {
+  const page = await openPage(ctx.browser, base + "grid.html?quality=tiny", { width: 1200, height: 600 });
+  try {
+    await page.waitForFunction(() => window.__demo && window.__demo.loaded, null, { timeout: 5 * LOAD });
+    const zooms = await page.evaluate(() => window.__demo.cards.map(c => ({ id: c.p.id, zoom: c.v.basePose.zoom })));
+    const iris = zooms.find(z => z.id === "iris").zoom;
+    for (const z of zooms) {
+      const want = await homeZoomOf(z.id);
+      assert.ok(Math.abs(z.zoom / iris - want) < 0.01, `${z.id}: zoom ${z.zoom} should be ${want}x Iris's ${iris}`);
+    }
+    assert.deepEqual(page.errors, []);
+  } finally { await page.close(); }
+});
+
+// index.html: the single-avatar page has its own, separate HOME_ZOOM and must apply the same per-avatar correction, both
+// on first load and after switching avatars (where the zoom carries over, rescaled, rather than snapping back to "home").
+test("index.html: Marcus is framed the same as Iris, on first load and after switching from Iris", { timeout: 400_000 }, async () => {
+  const want = await homeZoomOf("marcus");
+  const direct = await openPage(ctx.browser, base + "index.html?quality=tiny#marcus", VIEW);
+  try {
+    await direct.waitForFunction(() => window.__demo && window.__demo.ready, null, { timeout: LOAD });
+    const z = await direct.evaluate(() => window.__demo.v.basePose.zoom);
+    const page = await openPage(ctx.browser, base + "index.html?quality=tiny", VIEW);
+    try {
+      await page.waitForFunction(() => window.__demo && window.__demo.ready, null, { timeout: LOAD });
+      const irisZoom = await page.evaluate(() => window.__demo.v.basePose.zoom);
+      assert.ok(Math.abs(z / irisZoom - want) < 0.01, `marcus's first-load zoom ${z} should be ${want}x Iris's ${irisZoom}`);
+
+      await page.selectOption("#who", "marcus");
+      await page.waitForFunction(() => window.__demo.ready && window.__demo.shown === "marcus", null, { timeout: LOAD });
+      const z2 = await page.evaluate(() => window.__demo.v.basePose.zoom);
+      assert.ok(Math.abs(z2 / irisZoom - want) < 0.01, `marcus's zoom after switching from Iris, ${z2}, should also be ${want}x Iris's ${irisZoom}`);
+      assert.deepEqual(page.errors, []);
+    } finally { await page.close(); }
+  } finally { await direct.close(); }
+});

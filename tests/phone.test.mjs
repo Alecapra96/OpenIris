@@ -246,6 +246,53 @@ test("the avatar picker switches the avatar in place, before and during a call, 
   } finally { await page.close(); await gateway.close(); }
 });
 
+// ---------------------------------------------------------------- her own two abilities: a head turn, a self-switch
+
+test("[look:left]/[look:right]/[look:center] in a reply turn her head that way, without ever being spoken or shown", { timeout: 30000 }, async () => {
+  const gateway = await startGateway({ reply: () => "Let me check. [look:left] Yes, that's the one." });
+  const page = await openPhone({ width: 1280, height: 800 });
+  try {
+    await openSetup(page);
+    await page.fill("#base-url", gateway.url);
+    await page.fill("#api-key", "a-key");
+    await page.waitForFunction(() => !document.getElementById("callbtn").disabled, null, { timeout: 60000 });
+    await page.click("#callbtn");
+    await page.waitForFunction(() => document.getElementById("setup").hidden === true, null, { timeout: 5000 });
+
+    const yawBefore = await page.evaluate(() => window.phone.stage.viewer.pose.yaw);
+    await page.fill("#text", "Where did I put my keys?");
+    await page.press("#text", "Enter");
+    await until(async () => (await page.evaluate(() => window.phone.stage.viewer.pose.yaw)) > yawBefore + 0.15, 15000, "she turns her head left");
+    await until(async () => /Yes, that's the one/.test(await page.textContent("#transcript")), 15000, "the rest of the reply still arrives");
+    assert.ok(!/look/i.test(await page.textContent("#transcript")), "the tag itself is never shown");
+    assert.deepEqual(page.errors, []);
+  } finally { await page.close(); await gateway.close(); }
+});
+
+test("[switch:<avatar>] in her own reply switches her face mid-reply, without interrupting the rest of that same reply or losing the conversation", { timeout: 30000 }, async () => {
+  const gateway = await startGateway({ reply: () => "Sure, let me bring in Marcus. [switch:marcus] Hi, I'm Marcus now." });
+  const page = await openPhone({ width: 1280, height: 800 });
+  try {
+    await openSetup(page);
+    await page.fill("#base-url", gateway.url);
+    await page.fill("#api-key", "a-key");
+    await page.evaluate(() => { window.__marker = "still-here"; });
+    await page.waitForFunction(() => !document.getElementById("callbtn").disabled, null, { timeout: 60000 });
+    await page.click("#callbtn");
+    await page.waitForFunction(() => document.getElementById("setup").hidden === true, null, { timeout: 5000 });
+
+    await page.fill("#text", "Can I talk to someone else?");
+    await page.press("#text", "Enter");
+    await page.waitForFunction(() => window.phone.stage?.avatar === "marcus", null, { timeout: 15000 });
+    assert.equal(await page.evaluate(() => window.__marker), "still-here", "no page reload, even for a switch she asked for herself");
+    assert.equal(await page.textContent("#title"), "Call Marcus");
+    await until(async () => /Hi, I'm Marcus now/.test(await page.textContent("#transcript")), 15000, "the rest of the same reply still speaks, now as the new face");
+    assert.match(await page.textContent("#transcript"), /Can I talk to someone else\?/, "the turn that asked for it is still there");
+    assert.ok(!/\[switch/i.test(await page.textContent("#transcript")), "the tag itself is never shown (the page's own 'Switching to Marcus…' note is fine)");
+    assert.deepEqual(page.errors, []);
+  } finally { await page.close(); await gateway.close(); }
+});
+
 // ---------------------------------------------------------------- ElevenLabs, straight from the page
 
 test("ElevenLabs speaks the line herself once an API key and voice ID are both given; the key goes only to ElevenLabs, as a header, never logged", { timeout: 30000 }, async () => {

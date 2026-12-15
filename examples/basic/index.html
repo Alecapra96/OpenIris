@@ -67,7 +67,7 @@
 import { OpenAvatarViewer } from "../../viewer/openavatar-viewer.js";
 import { createBehaviour } from "../../viewer/openavatar-behaviour.js";
 import { REST_MOOD, lines, loadLine, createTour, BEHAVIOUR_CONFIG, personaFor, heardTime } from "./tour.js";
-import { GRID, byId, fillPicker, avatarFromUrl, qualityFromUrl, coarsePointer, modelUrl, keepQuery } from "./avatars.js";
+import { GRID, byId, fillPicker, avatarFromUrl, qualityFromUrl, coarsePointer, modelUrl, keepQuery, homeZoomFor } from "./avatars.js";
 const $ = id => document.getElementById(id);
 const note = (t, ms = 6000) => { const n = $("note"); n.textContent = t; n.hidden = !t; clearTimeout(note.h); if (t && ms) note.h = setTimeout(() => { n.hidden = true; }, ms); };
 // the model size: the full model on a desktop, the small one on phones and tablets; ?quality=full|small|tiny overrides
@@ -98,7 +98,7 @@ try {
   // the page's first model: Iris, or the avatar the address names
   const first = byId(fromHash());
   v = await OpenAvatarViewer.create($("c"), opts(modelOf(first)));
-  v.setPose({ zoom: HOME_ZOOM });
+  v.setPose({ zoom: homeZoomFor(first, HOME_ZOOM) });
   $("msg").hidden = true; $("dock").hidden = false;
 
   // the avatar's two lines (its greeting and the guided tour) and the tour's moves: tour.js, shared with the grid page
@@ -179,7 +179,7 @@ try {
 
   // drag to turn her head (drag up = she looks up), wheel / pinch to zoom
   const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
-  const base = { yaw: 0, pitch: 0, zoom: HOME_ZOOM }; let lastTouch = 0;
+  const base = { yaw: 0, pitch: 0, zoom: homeZoomFor(first, HOME_ZOOM) }; let lastTouch = 0;
   const pose = (p, user = true, opts) => { Object.assign(base, p); if (user) { lastTouch = performance.now(); b.pauseDirector(4); } v.setPose(p, opts); };
   const ptr = new Map(); let pinch = 0, down = null;
   const bindCanvas = c => {                                // a new canvas for each viewer: destroy() releases the old one's GL context
@@ -221,7 +221,7 @@ try {
     } else if (off > 1e-4 && now - lastTouch > RETURN_AFTER && !ptr.size) { from = { yaw: base.yaw, pitch: base.pitch }; t0 = now; }
     requestAnimationFrame(tick);
   })();
-  $("reset").onclick = () => { from = null; pose({ yaw: 0, pitch: 0, zoom: HOME_ZOOM }, true, { easeS: 0.12 }); };   // eased, about half a second
+  $("reset").onclick = () => { from = null; pose({ yaw: 0, pitch: 0, zoom: homeZoomFor(byId(who), HOME_ZOOM) }, true, { easeS: 0.12 }); };   // eased, about half a second
 
   // ---- avatars: picking one loads its model behind the current view and swaps it in. Speech, the tour, idle life and Reset view work the
   // same. Each avatar greets in its own voice; the tour is Iris's recording, except for Marcus, who has his own (tour.js, lines).
@@ -240,8 +240,9 @@ try {
 
   async function switchTo(id) {
     const p = byId(id); if (!p || p.id === who) return;
-    const my = ++gen; who = p.id; $("who").value = p.id; seen.ready = false;
-    if (playing || !a.paused) stop();
+    const zoomMul = homeZoomFor(p, HOME_ZOOM) / homeZoomFor(byId(who), HOME_ZOOM);   // her own model's camera distance differs from the last one's;
+    const my = ++gen; who = p.id; $("who").value = p.id; seen.ready = false;         // rescale whatever zoom you were at by the same ratio, so a
+    if (playing || !a.paused) stop();                                               // deliberate zoom carries over but each avatar still starts framed like the others
     clearTimeout(capDone.h); $("cap").hidden = true;
     note("Loading " + p.name + "…", 0);
     const old = $("c"), c = document.createElement("canvas"); c.className = "next"; old.after(c);   // the next viewer loads behind the current one
@@ -252,7 +253,7 @@ try {
     if (my !== gen) { nv.destroy(); c.remove(); return; }
     if (b) b.destroy(); v.destroy(); old.remove(); c.removeAttribute("class"); c.id = "c";
     CLIPS = NC; cur = null; loadClip("story");
-    v = nv; bindCanvas(c); wire(); v.setPose({ ...base });
+    v = nv; bindCanvas(c); wire(); base.zoom *= zoomMul; v.setPose({ ...base });
     describe(p); note("", 0);
   }
 

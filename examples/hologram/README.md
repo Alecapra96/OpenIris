@@ -81,8 +81,12 @@ Tap the screen to show or hide the controls. They hide by themselves after a few
   The panel turns see-through while you move a slider.
 - **Brightness**, **Zoom**: lighten the picture; move the camera closer or farther.
 - **Flip 180°**: turns every picture half a turn, for a setup where the screen faces down onto the narrow end of a pyramid standing the right way up.
-- **Auto-rotate**, **Each side shows its own angle**, **Swap left and right sides** (360 model only). If walking
-  round the pyramid turns the head the wrong way, tick Swap.
+- **Auto-rotate**, **Each side shows its own angle**, **Swap left and right sides**, **Left/right trim** (360 model
+  only; the last two also need "Each side shows its own angle" on). Swap and trim are both off (0°) by default; if
+  walking round the pyramid turns the head the wrong way, tick Swap. If that makes it "almost right" but the left
+  and right faces still sit a little ahead of or behind where the front and back faces say they should, nudge Trim
+  a few degrees either way until all four line up - see "The 45° rule" above and Limits below for why a real
+  pyramid rarely matches the paper calculation exactly.
 
 The slider and switch settings are kept in the browser's local storage under `openiris-hologram-v1`.
 
@@ -119,6 +123,8 @@ settings survive a reload.
 
 Not tested: a real phone, a real pyramid, Safari and Firefox, a real microphone, and whether full screen and the
 wake lock take effect on a device (headless Chromium used the silent-video fallback). The order of the four angles
-around the pyramid was worked out on paper, not checked with a pyramid; that is what Swap is for.
+around the pyramid, and the exact 90° spacing between them, were worked out on paper, not checked with a pyramid;
+that is what Swap and Trim are for - a real pyramid's four faces need not be exactly 90° apart, and which way
+"left" and "right" actually fall depends on which way up the pyramid sits and which way it is walked around.
 
 Code: Apache-2.0. Models and recorded lines: CC BY 4.0. The avatars are fictional characters.
