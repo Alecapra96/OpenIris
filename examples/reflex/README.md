@@ -14,15 +14,9 @@ agent. Compare [`../fillers`](../fillers), which covers the same wait with a rec
 
 ## Try it
 
-Without anything installed: the demo, where a script plays both the small model and the agent and your browser's
-voice speaks.
-
-```bash
-npm run serve        # then open http://127.0.0.1:8787/examples/reflex/?demo=1
-```
-
-It plays three lines by itself (a greeting, a question, a thank-you). Then type your own. The log under the avatar
-shows what happened to each line and how long it took.
+This page has no stand-in for a model or an agent: nothing plays until a real small model and a real agent-server
+answer it. Opening it with neither gives you a plain connection screen and an honest "No agent-server here" — not a
+scripted run.
 
 ## The flow
 
@@ -68,10 +62,23 @@ over each other. The holding line is queued first, so it is always ahead of the 
    `chat_template_kwargs: {"enable_thinking": false}` to switch reasoning off, and asks again without the field
    if the server refuses it (400). A model that reasons before it answers is too slow for this job.
 
-3. **The page**: open `http://127.0.0.1:8766/examples/reflex/` and press **Start**. The model's address is under
-   "The reflex model" (default `http://127.0.0.1:8080`), or in the page address:
-   `?brain=http://127.0.0.1:8080&brainmodel=<name>`. `?avatar=`, `?quality=`, `?voice=` and `?token=` work as on the
-   agent-server page. An API key typed into the page stays in that tab's memory.
+3. **The page**: open `http://127.0.0.1:8766/examples/reflex/`. "The reflex model" is the connection screen for the
+   small model, open by default: a **Base URL** (an OpenAI-compatible chat server), an optional **API key / token**
+   (sent as `Authorization: Bearer <token>`, kept in this tab's memory only, never stored), and an optional **model
+   name**. A **preset** picker only changes the placeholders to show the shape each service wants - it fills in
+   nothing by itself:
+
+   - **Your own server** - any `https://` address you run yourself (for example over Tailscale), or `http://` on
+     your own machine.
+   - **UCSB AI Commons** - a base URL shaped like `https://<stage>.execute-api.us-west-2.amazonaws.com/v1`; see
+     [`../ai-commons`](../ai-commons/README.md) for why that gateway needs its local proxy in front of it before a
+     browser page can call it directly (the key, CORS, and `https` pages calling `http`).
+   - **Hugging Face** - `https://router.huggingface.co/v1`, a Hugging Face access token as the key, and a model name
+     like `<provider>/<model>`.
+
+   The same fields can be set from the address instead: `?brain=<url>&brainmodel=<name>&preset=<own|aicommons|huggingface>`.
+   `?avatar=`, `?quality=`, `?voice=` and `?token=` work as on the agent-server page. Press **Start** once the fields
+   are filled in.
 
 4. **Your agent**, connected as for the agent-server ([`../agent-py`](../agent-py), [`../claude-code`](../claude-code),
    or `node examples/agent-server/listen.mjs` and `say.mjs` to play the agent by hand).
@@ -202,6 +209,8 @@ your line her first sound came.
 - The small model cannot move the head or change her mood. It can only use the expression tags in its text.
 - Browser speech recognition gives a line only when it thinks you have finished. Nothing starts before that.
 - The page calls the model from the browser. An API key for a remote model would be visible to anyone using the page.
+- The page calls the model's server directly, so that server must send CORS headers for this page's origin. A browser
+  reports a blocked CORS reply the same way as no reply at all; the log says so plainly rather than hanging silently.
 
 ## Tested
 
@@ -216,9 +225,10 @@ your line her first sound came.
   question gets the holding line, reaches the agent as `reflex: "escalated"` with `said` and `note`, the page shows
   "The agent is working…", and the agent's `POST /v1/say` is then spoken; a line said meanwhile carries the "agent is
   working" note to the model; Stop cuts the agent's line (`interrupted`, the history ends in "—"); a line typed over
-  her voice interrupts and is answered; an agent turn that ends without speech ends the wait; with the model down the line reaches the agent unmarked; no page errors.
-- **The demo** on a plain static server: the page offers the demo when no server answers, and the script plays
-  through (answered at once, handed on with the holding line, answered by the pretend agent, a typed line).
+  her voice interrupts and is answered; an agent turn that ends without speech ends the wait; with the model down the
+  line reaches the agent unmarked; no page errors.
+- **With no agent-server at all**: on a plain static server the page shows "No agent-server here" and the connection
+  screen, with no scripted stand-in and Start left disabled.
 - Screenshots were looked at in 1280×800 and 390×844.
 
 **Not tested:** any real language model (the routing quality, the latency and tool calling with a real server are

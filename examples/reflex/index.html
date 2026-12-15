@@ -6,12 +6,12 @@
 <link rel="stylesheet" href="../agent-server/page.css">
 <style>
   header label { white-space: nowrap; }
-  #badge { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: #3a2f14; color: #e0a94a; }
   #caption[data-from]:not(:empty)::before { content: attr(data-from) ": "; color: #a9abb8; }
   details { margin: 10px 0 0; border: 1px solid #2c2f3a; border-radius: 8px; padding: 6px 10px; }
   summary { cursor: pointer; color: #c9cbd6; }
   .field { display: block; margin: 8px 0; font-size: 13px; color: #a9abb8; }
-  .field input, .field textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 3px; }
+  .field input, .field select, .field textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 3px; }
+  .field select { font: inherit; color: inherit; background: #23252e; border: 1px solid #3a3d4a; border-radius: 6px; padding: 6px 10px; }
   textarea { font: inherit; color: inherit; background: #23252e; border: 1px solid #3a3d4a; border-radius: 6px; padding: 7px 10px; min-height: 4.5em; resize: vertical; }
   #log { margin: 10px 0 0; padding: 8px 10px; min-height: 6.5em; max-height: 16em; overflow: auto; background: #1b1d24; border-radius: 6px; font: 12px/1.5 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; color: #c9cbd6; }
 </style>
@@ -19,7 +19,6 @@
 <main>
   <header>
     <label>Avatar <select id="avatar"></select></label>
-    <span id="badge" hidden title="Scripted: no models and no server">demo</span>
     <span id="status" role="status">Loading…</span>
   </header>
 
@@ -44,19 +43,24 @@
   </p>
 
   <p class="note" id="noserver" hidden>
-    No agent-server answers here, so there is no agent to hand a question to.
-    <a id="demolink" href="?demo=1">Run the demo instead</a>: a script plays the small model and the agent, and your browser's voice speaks.
-  </p>
-  <p class="note" id="demonote" hidden>
-    This is the demo. A few rules stand in for the small model and a timer for the agent, which "answers" four seconds
-    after a hand-off. The voice is your browser's own, so the lip sync is approximate. Type a line of your own at any time.
+    No agent-server answers here, so there is no agent to hand a question to. Start one and open this page from it:
+    <code>node examples/agent-server/server.mjs</code>. To reach it from elsewhere (for example over Tailscale), start
+    it with <code>--host 0.0.0.0 --token &lt;secret&gt;</code> and open this page with <code>?token=&lt;secret&gt;</code>
+    added to its address.
   </p>
 
-  <details id="settings">
+  <details id="settings" open>
     <summary>The reflex model</summary>
-    <label class="field">Address (an OpenAI-compatible chat server)<input id="brain-url" type="text" spellcheck="false" autocomplete="off"></label>
+    <label class="field">Preset
+      <select id="brain-preset">
+        <option value="own">Your own server</option>
+        <option value="aicommons">UCSB AI Commons</option>
+        <option value="huggingface">Hugging Face</option>
+      </select>
+    </label>
+    <label class="field">Base URL (an OpenAI-compatible chat server)<input id="brain-url" type="text" spellcheck="false" autocomplete="off"></label>
+    <label class="field"><span id="brain-key-label">API key / token (optional; kept in this tab's memory only)</span><input id="brain-key" type="password" autocomplete="off" spellcheck="false"></label>
     <label class="field">Model name (optional)<input id="brain-model" type="text" spellcheck="false" autocomplete="off"></label>
-    <label class="field">API key (optional; kept in this tab's memory only)<input id="brain-key" type="password" autocomplete="off" spellcheck="false"></label>
     <label class="field">Instructions (her manner; the reflex rules are added to them)<textarea id="instructions" spellcheck="false"></textarea></label>
   </details>
 

@@ -100,7 +100,7 @@ export function startMock(o = {}) {
           requests.push({ kind: "asr", system: body.messages?.[0]?.content, wavBytes: wav.length, riff: wav.subarray(0, 4).toString("latin1") });
           return json(res, 200, { choices: [{ message: { role: "assistant", content: transcript } }] });
         }
-        requests.push({ kind: "chat", messages: body.messages, stream: body.stream, max_tokens: body.max_tokens, chat_template_kwargs: body.chat_template_kwargs });
+        requests.push({ kind: "chat", messages: body.messages, stream: body.stream, max_tokens: body.max_tokens, chat_template_kwargs: body.chat_template_kwargs, authorization: req.headers.authorization || null });
         res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", ...cors });
         const warm = body.max_tokens === 1, pieces = (warm ? "Hi" : answer).match(/\S+\s*/g) || [], from = Date.now() + (warm ? 0 : o.chatDelayMs || 0); let i = 0;
         res.flushHeaders();
@@ -111,7 +111,7 @@ export function startMock(o = {}) {
           res.write("data: [DONE]\n\n"); res.end(); return false;
         });
       } else if (path === "/v1/audio/speech") {
-        requests.push({ kind: "speech", input: body.input, voice: body.voice, response_format: body.response_format, stream: body.stream });
+        requests.push({ kind: "speech", input: body.input, voice: body.voice, response_format: body.response_format, stream: body.stream, authorization: req.headers.authorization || null });
         res.writeHead(200, { "Content-Type": `audio/pcm;rate=${RATE}`, ...cors });
         const pcm = tone(secondsFor(String(body.input || ""))), step = Math.round(0.1 * RATE) * 2; let at = 0;
         every(100 / speed, () => {

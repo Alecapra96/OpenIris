@@ -1,13 +1,13 @@
 // examples/room: the shared line on its own, then the page in headless Chromium (software GL, tiny models, three seats):
-// the recorded demo with no servers, and a live round against examples/voice-to-voice/test/mock-servers.mjs. No model, no GPU.
+// the plain connection form when no server answers, and a live round against examples/voice-to-voice/test/mock-servers.mjs
+// entered through that form's own fields. No model, no GPU, and no recorded/scripted data anywhere.
 //
 //   node --test tests/room.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
-import { startServer, REPO_ROOT } from "../scripts/serve.mjs";
+import { startServer } from "../scripts/serve.mjs";
 import { GL_ARGS, start, openPage } from "./helpers.mjs";
 import { startMock } from "../examples/voice-to-voice/test/mock-servers.mjs";
 import { createLine, namesIn, isPass, createView, LINE } from "../examples/room/line.js";
@@ -142,7 +142,6 @@ test("a station that was called by name and passes is not asked again, and one s
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const waitFor = (page, fn, timeout = 120000, arg) => page.waitForFunction(fn, arg, { timeout, polling: 50 });
-const sample = id => JSON.parse(fs.readFileSync(path.join(REPO_ROOT, `media/samples/${id}.json`), "utf8"));
 const LOUD = 0.01;
 
 /**
@@ -188,107 +187,71 @@ function checkOneAtATime(samples, turns, names) {
   return { heard: [...heard], opened: Object.fromEntries(opened) };
 }
 
-test("the recorded demo, which is what the page shows when no server answers: three seats take turns on the line, one voice at a time, mouths move, a typed line gets the next turn", { timeout: 420000 }, async t => {
+test("with no model servers, the room is a plain connection form: nothing scripted plays, and Start says plainly what did not answer", { timeout: 180000 }, async t => {
   const env = await start();
   t.after(() => env.close());
-  // No demo=1 here: nothing answers at /lfm3 and /brain on this server, as on the public site.
+  // Nothing answers at /lfm3 and /brain on this server (it was not started with --proxy), as on the public site. There is
+  // no demo query param any more: this is simply what happens when the connection fields point nowhere real.
   const page = await openPage(env.browser, `${env.url}examples/room/?seats=3&quality=tiny&autostart=1`, { width: 1280, height: 800 });
-  await page.evaluate(SAMPLER);
-  await waitFor(page, () => window.room && (window.room.running || window.room.error), 240000);
-  const begun = await page.evaluate(() => ({ error: window.room.error, mode: window.room.mode, servers: window.room.servers, notice: document.getElementById("notice-text").textContent, hidden: document.getElementById("notice").hidden,
-    pill: document.getElementById("mode").textContent, topicHidden: document.getElementById("topic").closest("label").hidden, button: document.getElementById("switch").textContent }));
-  assert.equal(begun.error, null); assert.equal(begun.mode, "demo"); assert.deepEqual(begun.servers, { speech: false, brain: false });
-  assert.equal(begun.hidden, false); assert.match(begun.notice, /No answer from the speech model at .*\/lfm3 and the text model at .*\/brain\..*recorded demo/);
-  assert.equal(begun.pill, "recorded demo"); assert.equal(begun.topicHidden, true); assert.equal(begun.button, "Use the model servers");
-
-  // The first seat speaks. The person types while it still has the line (in one step in the page: a recorded sentence can be a
-  // second long): the line is theirs at the next turn, and the seat they named comes after them.
-  await waitFor(page, () => document.querySelector('.cell[data-seat-state="speaking"]'));
-  const typed = await page.evaluate(() => {
-    const first = document.querySelector('.cell[data-seat-state="speaking"]').dataset.seat, named = first === "Sofia" ? "Marcus" : "Sofia", before = window.room.line.owner;
-    document.getElementById("say").value = `${named}, go on.`; document.getElementById("say-form").requestSubmit();
-    return { first, named, before, after: window.room.line.owner, status: document.getElementById("status").textContent };
-  });
-  const { first, named } = typed;
-  assert.equal(typed.before, first); assert.equal(typed.after, first, "not while the line is busy"); assert.match(typed.status, /You have the line at the next turn/);
-  // while a seat speaks: its cell is the one marked, the line says who, its caption is shown
-  await waitFor(page, () => { const c = document.querySelectorAll('.cell[data-seat-state="speaking"]'); return c.length === 1 && document.getElementById("line").textContent === `line: ${c[0].dataset.seat}` && window.room.line.owner === c[0].dataset.seat && c[0].querySelector(".say-bubble[data-show]")?.textContent; });
-  if (process.env.ROOM_SHOTS) await page.screenshot({ path: path.join(process.env.ROOM_SHOTS, "room-demo-1280.png") });
-
-  // every seat says every sentence of its recorded line, then passes: the room goes quiet
-  await waitFor(page, () => window.room.line.quiet, 240000);
-  const r = await page.evaluate(() => ({ turns: window.room.turns, transcript: window.room.transcript, samples: window.rec.samples, line: document.getElementById("line").textContent,
-    mouth: Object.fromEntries(window.room.seats.map(s => [s.name, s.stage.mouth.map(m => ({ at: m.at, press: m.press }))])) }));
-  const lines = r.transcript.filter(x => x.kind !== "note"), spoken = r.turns.filter(x => !x.passed);
-  assert.equal(lines[0].speaker, first); assert.equal(lines[1].speaker, "You"); assert.equal(lines[1].text, `${named}, go on.`); assert.equal(lines[2].speaker, named, "the seat the person named answers first");
-  for (const [name, id] of [["Iris", "iris"], ["Marcus", "marcus"], ["Sofia", "sofia"]]) {
-    assert.equal(spoken.filter(x => x.seat === name).map(x => x.text).join(" "), sample(id).text, `${name} said its whole recorded line, in order`);
-    assert.ok(r.turns.some(x => x.seat === name && x.passed), `${name} passed when it had no more to say`);
-  }
-  assert.deepEqual(lines.filter(x => x.speaker !== "You").map(x => x.text), spoken.map(x => x.text));
-  assert.equal(spoken.length, 8); assert.match(r.line, /quiet/);
-  assert.match(r.transcript.at(-1).text, /the room has gone quiet/);
-  const seen = checkOneAtATime(r.samples, r.turns, ["Iris", "Marcus", "Sofia"]);
-  assert.deepEqual(seen.heard.sort(), ["Iris", "Marcus", "Sofia"]);
-  assert.ok(r.samples.some(x => x.seats.some(y => y.state === "speaking") && x.seats.some(y => y.state !== "speaking" && Math.abs(y.yaw) > 0.05)), "a listener turned its head to the speaker");
-  for (const [name, open] of Object.entries(seen.opened)) assert.ok(open > 0.2, `${name}'s mouth opened while it spoke (most: ${open.toFixed(2)}): ${JSON.stringify(seen.opened)}`);
-
-  // Timed lip sync: the mouth follows the recorded character timings, so the lips are pressed shut on p, b and m and not elsewhere.
-  const lips = [], rest = [];
-  for (const turn of spoken) {
-    const meta = sample(turn.seat.toLowerCase()), a = meta.text.indexOf(turn.text), chars = meta.timings.slice(a, a + turn.text.length);
-    const cutS = a ? (meta.timings[a - 2].end + meta.timings[a].start) / 2 : 0;    // where demo.js cut the sentence out of the line
-    for (const f of r.mouth[turn.seat].filter(f => f.at >= turn.fromMs && f.at <= turn.toMs)) {
-      const at = (f.at - turn.fromMs) / 1000 + cutS, c = chars.find(x => at >= x.start && at < x.end);
-      if (c) (/[pbm]/i.test(c.char) ? lips : rest).push(f.press);
-    }
-  }
-  const mean = list => list.reduce((p, x) => p + x, 0) / Math.max(1, list.length);
-  assert.ok(lips.length >= 10 && rest.length >= 100, `picture frames on p/b/m: ${lips.length}, on other letters: ${rest.length}`);
-  assert.ok(mean(lips) > 0.4 && mean(rest) < 0.2, `lips pressed on p/b/m ${mean(lips).toFixed(2)}, on other letters ${mean(rest).toFixed(2)}`);
-
-  // a word from the person wakes a quiet room: the recorded lines start again
-  await page.fill("#say", "Once more, please."); await page.click("#say-send");
-  await waitFor(page, n => window.room.turns.filter(x => !x.passed).length > n, 60000, spoken.length);
-  await page.click("#start");                                      // Stop
-  await sleep(2500);                                               // the heads ease back
-  const end = await page.evaluate(() => ({ running: window.room.running, line: document.getElementById("line").textContent, start: document.getElementById("start").textContent, yaw: window.room.seats.map(s => s.stage.viewer.basePose.yaw),
-    states: window.room.seats.map(s => s.cell.dataset.seatState), sayDisabled: document.getElementById("say").disabled }));
-  assert.equal(end.running, false); assert.equal(end.line, "line: off"); assert.equal(end.start, "Start the demo"); assert.equal(end.sayDisabled, true);
-  assert.ok(end.states.every(s => s === "holding")); assert.ok(end.yaw.every(y => Math.abs(y) < 0.04), `everybody faces front when the line is off: ${JSON.stringify(end.yaw)}`);
-  // The two requests that found no server are the only errors (the browser logs a failed request itself).
+  await waitFor(page, () => window.room && (window.room.running || window.room.error), 180000);
+  const r = await page.evaluate(() => ({ error: window.room.error, running: window.room.running, servers: window.room.servers,
+    notice: document.getElementById("notice-text").textContent, hidden: document.getElementById("notice").hidden,
+    start: document.getElementById("start").textContent, sayDisabled: document.getElementById("say").disabled,
+    transcript: window.room.transcript.length, seats: window.room.seats.map(s => s.name), detailsOpen: document.getElementById("servers").open }));
+  if (process.env.ROOM_SHOTS) await page.screenshot({ path: path.join(process.env.ROOM_SHOTS, "room-connect-1280.png") });
+  assert.equal(r.running, false); assert.match(r.error, /No answer from the text model at .*\/brain.*and the speech model at .*\/lfm3/);
+  assert.equal(r.hidden, false); assert.match(r.notice, /No answer from/); assert.match(r.notice, /press Start again/);
+  // same-origin addresses (the page's own server, with no --proxy): a plain "is it running?", not a CORS-shaped message
+  assert.doesNotMatch(r.notice, /CORS/);
+  assert.equal(r.start, "Start"); assert.equal(r.sayDisabled, true); assert.equal(r.transcript, 0, "nothing scripted was added to the transcript");
+  assert.deepEqual(r.seats, ["Iris", "Marcus", "Sofia"], "the real cast was still built: only the connection failed");
+  assert.equal(r.detailsOpen, true, "the connection form is open by default, not tucked away");
+  // The two failed probes are the only errors (the browser logs a failed request itself); nothing else went wrong.
   assert.equal(page.errors.filter(e => /status of 404/.test(e)).length, 2, JSON.stringify(page.errors));
   assert.deepEqual(page.errors.filter(e => !/status of 404/.test(e)), []);
 });
 
-test("demo=1 asks no server; the demo has five seats at most and starts with them; a phone-sized page does not scroll sideways", { timeout: 300000 }, async t => {
+test("a phone-sized connection screen does not scroll sideways, and all nine seats are offered (there is no five-seat demo cap any more)", { timeout: 180000 }, async t => {
   const env = await start();
   t.after(() => env.close());
-  const page = await openPage(env.browser, `${env.url}examples/room/?seats=9&quality=tiny&demo=1&autostart=1`, { width: 390, height: 844 });
-  await waitFor(page, () => window.room && (window.room.running || window.room.error), 240000);
-  await waitFor(page, () => window.room.turns.some(x => !x.passed), 60000);
-  const r = await page.evaluate(() => ({ error: window.room.error, mode: window.room.mode, servers: window.room.servers, seats: window.room.seats.map(s => s.name), select: document.getElementById("seats").value, notice: document.getElementById("notice").hidden,
-    start: document.getElementById("start").textContent, overflow: document.documentElement.scrollWidth - innerWidth, canvases: [...document.querySelectorAll(".cell canvas")].map(c => { const b = c.getBoundingClientRect(); return b.width / b.height; }),
-    startTop: document.getElementById("start").getBoundingClientRect().top }));
-  if (process.env.ROOM_SHOTS) await page.screenshot({ path: path.join(process.env.ROOM_SHOTS, "room-demo-390.png") });
-  assert.equal(r.error, null); assert.equal(r.mode, "demo"); assert.equal(r.servers, null, "no server was asked"); assert.equal(r.notice, true);
-  assert.deepEqual(r.seats, ["Iris", "Marcus", "Sofia", "Nova", "Nami"]); assert.equal(r.select, "5"); assert.equal(r.start, "Stop");
+  const page = await openPage(env.browser, `${env.url}examples/room/?seats=9&quality=tiny&autostart=1`, { width: 390, height: 844 });
+  await waitFor(page, () => window.room && (window.room.running || window.room.error), 180000);
+  const r = await page.evaluate(() => ({ error: window.room.error, servers: window.room.servers, seats: window.room.seats.map(s => s.name), select: document.getElementById("seats").value,
+    options: [...document.getElementById("seats").options].map(o => o.value), notice: document.getElementById("notice").hidden,
+    start: document.getElementById("start").textContent, overflow: document.documentElement.scrollWidth - innerWidth,
+    canvases: [...document.querySelectorAll(".cell canvas")].map(c => { const b = c.getBoundingClientRect(); return b.width / b.height; }) }));
+  if (process.env.ROOM_SHOTS) await page.screenshot({ path: path.join(process.env.ROOM_SHOTS, "room-connect-390.png") });
+  assert.equal(r.notice, false, "the no-answer notice is shown");
+  assert.deepEqual(r.seats, ["Iris", "Marcus", "Sofia", "Nova", "Nami", "Nora", "Vera", "Theo", "Mina"], "nine real seats, none of them a recorded stand-in");
+  assert.deepEqual(r.options, Array.from({ length: 8 }, (_, i) => String(i + 2)), "seats 2 to 9 are all selectable, none disabled for want of a recording");
+  assert.equal(r.select, "9"); assert.equal(r.start, "Start", "Start failed quietly to connect; it did not fall back to a demo");
   assert.ok(r.overflow <= 0, `the page is ${r.overflow} px wider than the screen`);
   for (const ratio of r.canvases) assert.ok(Math.abs(ratio - 704 / 793) < 0.02, `a canvas keeps the model's shape (${ratio.toFixed(3)})`);
-  assert.deepEqual(page.errors, []);
+  assert.equal(page.errors.filter(e => /status of 404/.test(e)).length, 2, JSON.stringify(page.errors));
+  assert.deepEqual(page.errors.filter(e => !/status of 404/.test(e)), []);
 });
 
-test("a live round against the mock servers, through the proxy: the text model's lines are spoken by the speech endpoint, each seat from its own context", { timeout: 420000 }, async t => {
+test("a live round against stand-in servers, through credentials entered in the connection form: the text model's lines are spoken by the speech endpoint, each seat from its own context", { timeout: 420000 }, async t => {
   const ANSWER = "[smile] Here is a thought for the room. Marcus, what do you make of it? This third sentence is never spoken.";
+  const BRAIN_TOKEN = "s3cret-brain-token", SPEECH_TOKEN = "s3cret-speech-token";
   const mock = await startMock({ answer: ANSWER, speed: 6 });
-  const server = await startServer({ port: 0, base: "/", proxies: [`/lfm3=${mock.url}`, `/brain=${mock.url}`] });
+  const server = await startServer({ port: 0, base: "/" });                   // no --proxy: the addresses below are typed straight into the form, cross-origin
   const browser = await chromium.launch({ args: GL_ARGS });
   t.after(async () => { await browser.close(); await server.close(); await mock.close(); });
-  const page = await openPage(browser, `${server.url}examples/room/?seats=3&quality=tiny&turns=5&autostart=1&topic=${encodeURIComponent("Tea or coffee?")}`, { width: 1280, height: 800 });
+  const page = await openPage(browser, `${server.url}examples/room/?seats=3&quality=tiny`, { width: 1280, height: 800 });
   await page.evaluate(SAMPLER);
-  await waitFor(page, () => window.room && (window.room.running || window.room.error), 240000);
-  const begun = await page.evaluate(() => ({ error: window.room.error, mode: window.room.mode, servers: window.room.servers, notice: document.getElementById("notice").hidden, pill: document.getElementById("mode").hidden }));
-  assert.equal(begun.error, null); assert.equal(begun.mode, "live"); assert.deepEqual(begun.servers, { speech: true, brain: true }); assert.equal(begun.notice, true); assert.equal(begun.pill, true);
+  await waitFor(page, () => window.room && window.room.ready, 120000);
+
+  // Fill in the connection screen's own fields: a preset is chosen first (it only fills placeholders/hints, never values),
+  // then the real addresses and credentials, exactly as a person would.
+  await page.selectOption("#preset", "own");
+  await page.fill("#brain", mock.url); await page.fill("#key", BRAIN_TOKEN); await page.fill("#model", "stand-in-model");
+  await page.fill("#lfm3", mock.url); await page.fill("#speechKey", SPEECH_TOKEN);
+  await page.fill("#topic", "Tea or coffee?"); await page.fill("#turns", "5");
+  await page.click("#start");
+  await waitFor(page, () => window.room.running || window.room.error, 240000);
+  const begun = await page.evaluate(() => ({ error: window.room.error, servers: window.room.servers, notice: document.getElementById("notice").hidden }));
+  assert.equal(begun.error, null); assert.deepEqual(begun.servers, { speech: true, brain: true, detail: {} }); assert.equal(begun.notice, true);
 
   await waitFor(page, () => document.querySelector('.cell[data-seat-state="speaking"]'));
   await sleep(500);
@@ -328,6 +291,10 @@ test("a live round against the mock servers, through the proxy: the text model's
   assert.ok(!others.includes(`${me}: `), "its own words never come back as somebody else's");
   const after = chats.filter(c => c.messages.some(m => m.role === "user" && /You: Hello Sofia, it is me\./.test(m.content)));
   assert.ok(after.length >= 1 && who(after[0]) === "Sofia", "the seat the person named answers first");
+
+  // the credentials typed into the connection form reached each server as Authorization: Bearer, and the model name too
+  assert.ok(chats.every(c => c.authorization === `Bearer ${BRAIN_TOKEN}`), "the text model's token was sent to every request");
+  assert.ok(speech.every(x => x.authorization === `Bearer ${SPEECH_TOKEN}`), "the speech model's token was sent to every request");
 
   // the sound and the mouths
   const seen = checkOneAtATime(r.samples, r.turns, ["Iris", "Marcus", "Sofia"]);

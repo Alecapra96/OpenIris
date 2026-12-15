@@ -1,0 +1,68 @@
+/* The phone example: a call-shaped card, centred on the page at any viewport, dark like the rest of the kit's
+   examples. No inline styles (the page could carry a Content-Security-Policy, as others here do). */
+:root {
+  color-scheme: dark;
+  --bg: #0f1013; --card: #17181e; --surface: #1f2029; --line: #2c2f3a; --text: #ececf2; --muted: #a9abb8;
+  --accent: #8fb0ff; --accent-ink: #0c1326; --bad: #ff8a7d; --ok: #4fdb8b;
+  --s-off: #7d8090; --s-listening: #2ecc71; --s-thinking: #f5a623; --s-speaking: #3b82f6; --state: var(--s-off);
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: flex; justify-content: center; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { width: 100%; max-width: 420px; padding: 16px 16px 28px; }
+[hidden] { display: none !important; }
+
+/* #screens holds both screens; the setup sheet overlays only this area (never the header above it), so the avatar
+   can load at full size behind it, like a sign-in screen in front of the call it is about to start. */
+#screens { position: relative; }
+#setup.sheet { position: absolute; inset: 0; z-index: 5; background: var(--bg); overflow-y: auto; }
+
+header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+header h1 { font-size: 18px; margin: 0; letter-spacing: -.01em; }
+
+.lede { color: var(--muted); font-size: 13.5px; margin: 10px 0 16px; }
+.field { display: block; margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+.field input, .field select, textarea { display: block; width: 100%; margin-top: 4px; font: 15px/1.3 inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; }
+textarea { min-height: 5.5em; font: 13px/1.45 ui-monospace, "SF Mono", Menlo, monospace; resize: vertical; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+details { border-top: 1px solid var(--line); margin: 6px 0 12px; padding: 8px 0 0; }
+summary { cursor: pointer; font-size: 13.5px; color: var(--muted); }
+details > textarea { margin-top: 8px; }
+
+/* Presets: one mechanism (the base-URL and model fields above), three short hints that fill it in. */
+.presets { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 10px; }
+.chip { padding: 5px 10px; font-size: 12.5px; font-weight: 500; border-radius: 999px; }
+
+button { font: inherit; font-weight: 600; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; cursor: pointer; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; width: 100%; padding: 12px; font-size: 15.5px; }
+button:disabled { opacity: .5; cursor: default; }
+button[aria-pressed=true] { background: #7a2f2f; border-color: #a44; color: var(--text); }
+
+.note { color: var(--muted); font-size: 12.5px; margin: 10px 0; }
+.note code { font: 12px ui-monospace, monospace; }
+.note label { display: block; margin-top: 6px; }
+.status { min-height: 1.4em; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.status.error { color: var(--bad); }
+
+/* ---- the call screen: a phone-call shape, the avatar large and centred ---- */
+#stage { position: relative; margin: 10px 0; border-radius: 16px; overflow: hidden; background: #0b0c0f; }
+#canvas { display: block; width: 100%; aspect-ratio: 704 / 793; }
+.pill { position: absolute; left: 10px; top: 10px; margin: 0; display: flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px; background: rgba(15, 16, 19, .78); border: 1px solid var(--line); font-size: 12.5px; letter-spacing: .02em; }
+#dot { width: 9px; height: 9px; border-radius: 50%; background: var(--state); box-shadow: 0 0 9px var(--state); }
+body[data-call-state="listening"] { --state: var(--s-listening); }
+body[data-call-state="thinking"] { --state: var(--s-thinking); }
+body[data-call-state="speaking"] { --state: var(--s-speaking); }
+
+#transcript { max-height: 220px; overflow-y: auto; margin: 0 0 10px; padding: 4px 2px; display: flex; flex-direction: column; gap: 6px; }
+#transcript p { margin: 0; padding: 7px 12px; border-radius: 14px 14px 14px 4px; max-width: 86%; font-size: 14px; line-height: 1.4; background: var(--surface); border: 1px solid var(--line); overflow-wrap: anywhere; }
+#transcript p.you { align-self: flex-end; border-radius: 14px 14px 4px 14px; background: rgba(143, 176, 255, .16); border-color: rgba(143, 176, 255, .3); }
+#transcript p.note { align-self: center; color: var(--muted); background: none; border: none; font-size: 12.5px; text-align: center; }
+
+#type { display: flex; gap: 6px; margin-bottom: 4px; }
+#type input { flex: 1; min-width: 0; }
+#endcall { background: #7a2f2f; border-color: #a44; }
+
+@media (prefers-reduced-motion: no-preference) {
+  body[data-call-state="thinking"] #dot { animation: pulse 1s ease-in-out infinite; }
+  body[data-call-state="listening"] #dot { animation: pulse 1.8s ease-in-out infinite; }
+}
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }

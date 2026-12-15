@@ -11,39 +11,53 @@
 // the seat's player → when the last sample has been heard, what was SAID goes into every seat's view and the line is released.
 // "PASS" releases the line without a word. The others turn their heads to whoever speaks.
 //
-// With no model servers the page plays a recorded demo (demo.js): the same line and the same turns, with each avatar's
-// recorded line, a sentence a turn, instead of a model's words.
+// There is no dummy data here: with no model servers configured the page is simply a connection form, nothing scripted
+// plays, and pressing Start says plainly that nothing answered. The connection form is the same one generic
+// OpenAI-compatible mechanism used elsewhere in the kit (../voice-to-voice/adapters/brain.js's brainApi/streamChat), with
+// three example addresses offered as placeholders, not three code paths (see PRESETS below).
 //
 // Address options (all optional): seats (2 to 9), quality (tiny|small|full), topic, turns, lfm3 (speech server), brain (text
-// model), model, demo (1: the recorded demo, no servers asked), autostart (1: needs a browser that allows audio without a
-// gesture). `window.room` holds the live objects for the tests and the console.
+// model), model, autostart (1: needs a browser that allows audio without a gesture). `window.room` holds the live objects
+// for the tests and the console.
 import { createStage, QUALITIES } from "../voice-to-voice/stage.js";
 import { personaOf } from "../voice-to-voice/personas.js";
 import { StreamPlayer, LOOKAHEAD } from "../voice-to-voice/player.js";
 import { VISEME_DRIVER } from "../voice-to-voice/visemes.js";
 import { createPcmReader } from "../voice-to-voice/pcm.js";
 import { tidySpoken, canonTags, createSentences, brainApi, streamChat } from "../voice-to-voice/adapters/brain.js";
+import { mixedContentProblem } from "../voice-to-voice/adapters/realtime.js";
 import { parseTags } from "../../viewer/openavatar-behaviour.js";
 import { createLine, namesIn, isPass, createView } from "./line.js";
 import { CAST, MIN_SEATS, MAX_SEATS, seatPrompt, opening } from "./cast.js";
-import { loadClip, DEMO, DEMO_SEATS } from "./demo.js";
 
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
 const isAbort = e => !!e && (e.name === "AbortError" || e.name === "TimeoutError" || e.code === 20);
 const aborted = () => Object.assign(new Error("aborted"), { name: "AbortError" });
-/** A pause that ends early, with an AbortError, when the signal fires. */
-const pause = (ms, signal) => new Promise((resolve, reject) => {
-  if (signal.aborted) return reject(aborted());
-  const id = setTimeout(resolve, ms);
-  signal.addEventListener("abort", () => { clearTimeout(id); reject(aborted()); }, { once: true });
-});
 const trimUrl = url => String(url || "").trim().replace(/\/+$/, "");
 
 export const ROOM = Object.freeze({ seats: 4, maxSentences: 2, maxTokens: 120, temperature: 0.9, outputRate: 24000, yawDeg: 14, pitchDeg: 3, easeS: 0.45, bubbleS: 5, errorsToStop: 3, probeMs: 2500 });
 
-const room = (window.room = { ready: false, error: null, running: false, mode: "live", servers: null, seats: [], line: null, transcript: [], log: [], turns: [], audioContext: null });
+const room = (window.room = { ready: false, error: null, running: false, servers: null, seats: [], line: null, transcript: [], log: [], turns: [], audioContext: null });
 const status = (text, kind = "") => { $("status").textContent = text; $("status").dataset.kind = kind; };
 const logLine = text => { const line = `${(performance.now() / 1000).toFixed(2).padStart(8)}  ${text}`; room.log.push(line); const el = $("log"); el.textContent += line + "\n"; el.scrollTop = el.scrollHeight; };
+
+// ---------------------------------------------------------------- the connection form
+// Three example addresses for the text model, offered as placeholders over the one connection mechanism (a Base URL, an
+// optional bearer token, a model name): the kit's own ai-commons proxy (examples/ai-commons/README.md), the Hugging Face
+// router, and a server of the person's own. None of these is a separate code path: every preset ends up in the same
+// Base URL / key / model fields that liveWires() reads.
+const PRESETS = {
+  ucsb: { brain: `${location.origin}/brain`, brainHint: "The kit's ai-commons proxy (see examples/ai-commons/README.md), or the gateway directly: https://<stage>.execute-api.us-west-2.amazonaws.com/v1", model: "claude-v5.5-haiku", modelHint: "The gateway's own default is used when this is left as a local model's name.", keyHint: "Not needed through the proxy; the gateway's own key otherwise." },
+  hf: { brain: "https://router.huggingface.co/v1", brainHint: "Hugging Face's OpenAI-compatible router.", model: "<provider>/<model>", modelHint: "For example meta-llama/Llama-3.1-8B-Instruct.", keyHint: "A Hugging Face access token, sent as Authorization: Bearer." },
+  own: { brain: "https://your-box.example/v1", brainHint: "Any OpenAI-compatible https:// server you run yourself, for example over Tailscale.", model: "", modelHint: "Whatever name your server answers to, if any.", keyHint: "Whatever token your server expects, if any." },
+};
+function applyPreset(name) {
+  const p = PRESETS[name]; if (!p) return;
+  $("brain").placeholder = p.brain; $("brain-hint").textContent = p.brainHint;
+  $("model").placeholder = p.model; $("model-hint").textContent = p.modelHint;
+  $("key-hint").textContent = p.keyHint;
+}
+$("preset").addEventListener("change", () => applyPreset($("preset").value));
 
 // ---------------------------------------------------------------- the page's fields
 // The proxied servers are at the root of this page's own server, wherever under it the page itself lives.
@@ -54,7 +68,7 @@ if (q.get("topic")) $("topic").value = q.get("topic");
 if (q.get("turns")) $("turns").value = String(Math.max(1, Math.round(+q.get("turns")) || 30));
 for (let n = MIN_SEATS; n <= MAX_SEATS; n++) $("seats").add(new Option(String(n), String(n)));
 $("seats").value = String(Math.min(MAX_SEATS, Math.max(MIN_SEATS, Math.round(+q.get("seats")) || ROOM.seats)));
-const LIVE_FIELDS = ["topic", "lfm3", "brain", "model", "key"];
+const LIVE_FIELDS = ["topic", "lfm3", "brain", "model", "key", "speechKey", "preset"];
 
 // ---------------------------------------------------------------- the seats
 const colsFor = n => (n <= 4 ? 2 : 3);
@@ -74,7 +88,7 @@ async function buildSeats(n) {
     poster.className = "poster"; poster.alt = ""; poster.src = new URL(`../../avatars/${who.avatar}/poster.webp`, import.meta.url).href;
     bubble.className = "say-bubble"; wait.className = "wait";
     stageEl.append(poster); cell.append(stageEl, tag, bubble, wait); grid.append(cell);
-    room.seats.push({ id: who.name, ...who, index: i, row: Math.floor(i / cols), col: i % cols, cell, stageEl, stateEl: state, bubble, waitEl: wait, stage: null, player: null, view: createView(), system: "", script: [], clip: null, spoke: 0, passed: 0, fade: null });
+    room.seats.push({ id: who.name, ...who, index: i, row: Math.floor(i / cols), col: i % cols, cell, stageEl, stateEl: state, bubble, waitEl: wait, stage: null, player: null, view: createView(), system: "", spoke: 0, passed: 0, fade: null });
   }
   const seats = room.seats;
   for (const seat of seats) {                                      // one after the other: each model is a download and a GPU upload
@@ -129,37 +143,48 @@ const pending = [];                                                // what the p
 function addresses() {
   const speech = trimUrl($("lfm3").value), brain = $("brain").value.trim();
   let api; try { new URL(speech); api = brainApi(brain); } catch (error) { throw new Error(/must start/.test(error?.message) ? error.message : "The server addresses must be full http:// or https:// addresses."); }
-  for (const url of [speech, api]) {
-    const u = new URL(url);
-    if (location.protocol === "https:" && u.protocol === "http:" && !/^(127\.0\.0\.1|localhost|\[::1\])$/.test(u.hostname)) throw new Error("This page is served over https, and browsers refuse a plain http:// request from it to another machine. Use an https:// address, or open the page on the machine that runs the servers.");
-  }
+  for (const url of [speech, api]) { const problem = mixedContentProblem(url); if (problem) throw new Error(problem); }
   return { speech, api };
 }
 
-/** Does anything answer at the two addresses? { speech, brain } as booleans; nothing is thrown. */
+/**
+ * Does anything answer at the two addresses? { speech, brain } as booleans, and `detail` naming which failed and why, in
+ * case it looks like the far end simply did not send CORS headers for this page's origin (nothing is thrown).
+ */
 async function probe() {
-  let a; try { a = addresses(); } catch { return { speech: false, brain: false }; }
-  const key = $("key").value;
-  const answers = async (url, headers = {}) => { try { const r = await fetch(url, { headers, signal: AbortSignal.timeout(ROOM.probeMs) }); if (!r.ok) return false; await r.json(); return true; } catch { return false; } };
-  const [speech, brain] = await Promise.all([answers(a.speech + "/props"), answers(a.api + "/models", key ? { Authorization: `Bearer ${key}` } : {})]);
-  return { speech, brain };
+  let a; try { a = addresses(); } catch (error) { return { speech: false, brain: false, detail: { speech: error.message, brain: error.message } }; }
+  const brainKey = $("key").value, speechKey = $("speechKey").value, detail = {};
+  const answers = async (url, what, headers = {}) => {
+    try { const r = await fetch(url, { headers, signal: AbortSignal.timeout(ROOM.probeMs) }); if (!r.ok) { detail[what] = `answered with status ${r.status}`; return false; } await r.json(); return true; }
+    catch (error) {
+      if (isAbort(error)) { detail[what] = "did not answer in time"; return false; }
+      // fetch gives the same opaque "Failed to fetch" for a server that is down and for one that is up but did not send
+      // Access-Control-Allow-Origin for this page's origin: a browser hides the real response from the page either way.
+      const cross = (() => { try { return new URL(url).origin !== location.origin; } catch { return false; } })();
+      detail[what] = cross ? `did not answer. If it is running, check that it sends CORS headers (Access-Control-Allow-Origin) allowing this page's origin (${location.origin}); a browser hides the response otherwise even when the server answered` : "did not answer. Is it running?";
+      return false;
+    }
+  };
+  const [speech, brain] = await Promise.all([answers(a.speech + "/props", "speech"), answers(a.api + "/models", "brain", brainKey ? { Authorization: `Bearer ${brainKey}` } : {})]);
+  return { speech, brain, detail };
 }
 
 /** Where a turn's words and voice come from: the two model servers. */
 function liveWires() {
-  const { speech, api } = addresses(), key = $("key").value, model = $("model").value.trim();
+  const { speech, api } = addresses(), brainKey = $("key").value, speechKey = $("speechKey").value, model = $("model").value.trim();
   return {
-    kind: "live", speech, api, model,
+    speech, api, model,
     /** The seat's next line, in sentences as they are written. */
     async *write(seat, signal) {
       const sentences = createSentences();
       const messages = [{ role: "system", content: seat.system }, ...seat.view.messages()];
-      for await (const delta of streamChat((...a) => fetch(...a), api, { messages, signal, maxTokens: ROOM.maxTokens, temperature: ROOM.temperature, model, key, thinking: false })) yield* sentences.push(delta);
+      for await (const delta of streamChat((...a) => fetch(...a), api, { messages, signal, maxTokens: ROOM.maxTokens, temperature: ROOM.temperature, model, key: brainKey, thinking: false })) yield* sentences.push(delta);
       yield* sentences.flush();
     },
     /** One sentence from the speech server as PCM chunks. */
     async speak(sentence, seat, signal, onChunk) {
-      const r = await fetch(speech + "/v1/audio/speech", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ input: sentence.text, voice: seat.voice, response_format: "pcm", stream: true }), signal });
+      const headers = { "Content-Type": "application/json", ...(speechKey ? { Authorization: `Bearer ${speechKey}` } : {}) };
+      const r = await fetch(speech + "/v1/audio/speech", { method: "POST", headers, body: JSON.stringify({ input: sentence.text, voice: seat.voice, response_format: "pcm", stream: true }), signal });
       if (!r.ok) throw new Error(`The speech server refused the voice request (${r.status}).`);
       const rate = Number(/rate=(\d+)/.exec(r.headers.get("content-type") || "")?.[1]) || ROOM.outputRate, reader = createPcmReader(), body = r.body.getReader();
       for (;;) {
@@ -172,19 +197,7 @@ function liveWires() {
     },
   };
 }
-
-/** The recorded demo: a seat says the next sentence of its recorded line, and passes when it has said them all. */
-const demoWires = () => ({
-  kind: "demo",
-  async *write(seat, signal) {
-    await pause(DEMO.thinkMs, signal);                             // a model would be writing now
-    const next = seat.script.shift();
-    if (next) yield next;
-  },
-  async speak(sentence, seat, signal, onChunk) { onChunk(sentence.pcm, sentence.rate); },
-});
 let wires = null;
-const refill = () => { for (const seat of room.seats) seat.script = [...(seat.clip || [])]; };
 
 /**
  * A recorded sentence has character timings: the seat's mouth follows them instead of the sound. The viewer is given the
@@ -212,7 +225,6 @@ async function takeTurn(seat, turnNo) {
   // a sentence of the text model's → clean text and its expression tags; a line written for somebody else ends the turn there
   const take = raw => {
     if (stopped) return;
-    if (typeof raw !== "string") { queue.push(raw); wake?.(); stopped = true; return; }   // a recorded sentence: one a turn, as it is
     let s = raw; const m = labels.exec(s);
     if (m) { if (m[1].toLowerCase() !== seat.name.toLowerCase()) { stopped = true; return; } s = s.slice(m[0].length); }
     const parsed = parseTags(canonTags(s)), text = tidySpoken(parsed.text);
@@ -294,8 +306,6 @@ function youSpeak() {
   if (text) {
     addTranscript("You", text, "you");
     for (const s of room.seats) s.view.add("You", text, false);
-    // The recorded seats cannot answer. When they have said all their lines, a word from the person starts them again.
-    if (room.mode === "demo" && room.seats.every(s => !s.script.length)) refill();
     logLine(`you took the line: “${text}”`);
   }
   room.line.release("you", { addressed: namesIn(text || "", room.seats.map(s => s.name)) });
@@ -318,66 +328,35 @@ function watchWaits() {
   }, 60);
 }
 
-// ---------------------------------------------------------------- the two modes
-const NO_SERVERS = "That is expected on the public site, which has no model servers. The page plays a recorded demo instead: the same turn-taking on the shared line, with each avatar's recorded line in place of a model's words. To use models, start the two servers as the README says and press “Use the model servers”.";
+// ---------------------------------------------------------------- the connection notice
 function notice(text) { $("notice").hidden = !text; $("notice-text").textContent = text || ""; }
-function setMode(mode) {
-  room.mode = mode;
-  const demo = mode === "demo";
-  for (const el of document.querySelectorAll('[data-for="live"]')) el.hidden = demo;
-  $("mode").hidden = !demo; $("mode").textContent = "recorded demo";
-  $("switch").hidden = false; $("switch").textContent = demo ? "Use the model servers" : "Play the recorded demo";
-  if (!room.running) $("start").textContent = demo ? "Start the demo" : "Start";
-  for (const o of $("seats").options) o.disabled = demo && +o.value > DEMO_SEATS;   // five avatars have a recorded line
-}
-const readyText = () => (room.mode === "demo" ? "Ready. Press “Start the demo”." : "Ready. Press Start.");
-const unanswered = s => [!s.speech && `the speech model at ${trimUrl($("lfm3").value)}`, !s.brain && `the text model at ${$("brain").value.trim()}`].filter(Boolean).join(" and ");
-
-/** Ask the servers, and fall back to the recorded demo when they do not answer. */
-async function chooseMode() {
-  if (q.get("demo") === "1") { setMode("demo"); return; }
-  const s = (room.servers = await probe());
-  if (s.speech && s.brain) { setMode("live"); notice(""); return; }
-  setMode("demo");
-  notice(`No answer from ${unanswered(s)}. ${NO_SERVERS}`);
-  logLine(`no answer from ${unanswered(s)}: the recorded demo`);
-}
+const unanswered = s => [!s.brain && `the text model at ${$("brain").value.trim()} (${s.detail?.brain || "no answer"})`, !s.speech && `the speech model at ${trimUrl($("lfm3").value)} (${s.detail?.speech || "no answer"})`].filter(Boolean).join(" and ");
 
 // ---------------------------------------------------------------- start and stop
-const LOCKED = ["seats", "turns", "switch", ...LIVE_FIELDS];
+const LOCKED = ["seats", "turns", ...LIVE_FIELDS];
 async function start() {
   if (room.running) return stop("Stopped.");
   $("start").disabled = true; room.error = null;
   try {
-    const n = +$("seats").value, demo = room.mode === "demo";
+    const n = +$("seats").value;
     if (room.seats.length !== n || !room.ready) { if (!(await buildSeats(n))) return; }
     const context = room.audioContext || (room.audioContext = new AudioContext({ sampleRate: 48000, latencyHint: "interactive" }));
     if (context.state === "suspended") await context.resume();
-    if (demo) {
-      status("Loading the recorded lines…");
-      for (const seat of room.seats) seat.clip = await loadClip(seat.avatar);
-      wires = demoWires(); refill();
-    } else {
-      wires = liveWires();
-      status("Connecting…");
-      const s = (room.servers = await probe());
-      if (!s.speech || !s.brain) { setMode("live"); notice(`No answer from ${unanswered(s)}. Start the two model servers (the README says how), or press “Play the recorded demo”.`); throw new Error(`No answer from ${unanswered(s)}.`); }
-      notice("");
-    }
+    status("Connecting…");
+    const s = (room.servers = await probe());
+    if (!s.speech || !s.brain) { notice(`No answer from ${unanswered(s)}. Fill in the connection fields below and press Start again.`); throw new Error(`No answer from ${unanswered(s)}.`); }
+    notice("");
+    wires = liveWires();
     for (const seat of room.seats) {
       if (!seat.player) seat.player = new StreamPlayer({ audioContext: context, viewer: seat.stage.viewer, driver: "loudness", emit: (type, payload) => seatPlayerEvent(seat, type, payload) });
-      // With models the mouth takes its shapes from the sound; a recorded sentence brings its own timings (timedMouth).
-      await seat.player.setDriver(demo ? "loudness" : VISEME_DRIVER);
+      await seat.player.setDriver(VISEME_DRIVER);                  // the mouth takes its shapes from the sound
       seat.view = createView(); seat.spoke = 0; seat.passed = 0; showBubble(seat, ""); setSeat(seat, "holding", "");
     }
     $("transcript").textContent = ""; room.transcript.length = 0; room.turns.length = 0; errors = 0; pending.length = 0;
     maxTurns = Math.max(1, Math.round(+$("turns").value) || 30);
-    if (demo) addTranscript("", "Recorded demo: each seat says its recorded line, a sentence a turn. No model is running.", "note");
-    else {
-      const topic = $("topic").value.trim() || "Whatever comes to mind.";
-      addTranscript("", `Topic: ${topic}`, "note");
-      for (const seat of room.seats) seat.view.add("Host", opening(topic), false);
-    }
+    const topic = $("topic").value.trim() || "Whatever comes to mind.";
+    addTranscript("", `Topic: ${topic}`, "note");
+    for (const seat of room.seats) seat.view.add("Host", opening(topic), false);
 
     const line = (room.line = createLine());
     for (const seat of room.seats) line.join(seat.id);
@@ -394,13 +373,13 @@ async function start() {
       if (current) current.waitedMs = waited;
     });
     line.on("quiet", () => {
-      addTranscript("", demo ? "Everybody has said their recorded line: the room has gone quiet. Say something to start it again." : "Everybody passed: the room has gone quiet. Say something to wake it.", "note");
+      addTranscript("", "Everybody passed: the room has gone quiet. Say something to wake it.", "note");
       showLine("idle", "line: free, the room is quiet"); logLine("everybody passed: quiet");
     });
     room.running = true; $("start").textContent = "Stop"; $("say").disabled = false; $("say-send").disabled = false;
     for (const id of LOCKED) $(id).disabled = true;
-    status(demo ? `On the line: ${room.seats.map(s => s.name).join(", ")}. Recorded lines, no model.` : `On the line: ${room.seats.map(s => s.name).join(", ")}. Text model: ${wires.model || "the server's own"}.`, "ok");
-    logLine(demo ? `started the recorded demo: ${room.seats.length} seats` : `started: ${room.seats.length} seats, speech ${wires.speech}, text ${wires.api}, at most ${maxTurns} turns`);
+    status(`On the line: ${room.seats.map(s => s.name).join(", ")}. Text model: ${wires.model || "the server's own"}.`, "ok");
+    logLine(`started: ${room.seats.length} seats, speech ${wires.speech}, text ${wires.api}, at most ${maxTurns} turns`);
     watchWaits();
     line.start();
   } catch (error) {
@@ -425,7 +404,7 @@ function stop(message = "Stopped.", kind = "") {
   try { room.line?.stop(); } catch { /* none */ }
   turnHeads(null); showLine("off", "line: off");
   for (const seat of room.seats) { setSeat(seat, "holding", ""); seat.waitEl.style.width = "0"; fadeBubble(seat); }
-  $("start").textContent = room.mode === "demo" ? "Start the demo" : "Start"; $("say").disabled = true; $("say-send").disabled = true;
+  $("start").textContent = "Start"; $("say").disabled = true; $("say-send").disabled = true;
   for (const id of LOCKED) $(id).disabled = false;
   status(message, kind); logLine(message);
 }
@@ -437,44 +416,23 @@ $("say-form").addEventListener("submit", e => {
   $("say").value = ""; pending.push(text); room.line.request("you");
   if (room.line.owner !== "you" && room.line.state === "busy") status("You have the line at the next turn.", "ok");
 });
-$("switch").addEventListener("click", async () => {
-  if (room.running) return;
-  if (room.mode === "live") { setMode("demo"); notice(""); await seatsForMode(); status(readyText()); return; }
-  $("switch").disabled = true; status("Asking the model servers…");
-  const s = (room.servers = await probe());
-  $("switch").disabled = false;
-  if (s.speech && s.brain) { setMode("live"); notice(""); status(readyText()); }
-  else { notice(`No answer from ${unanswered(s)}. ${NO_SERVERS}`); status("The model servers did not answer.", "error"); }
-});
 $("seats").addEventListener("change", () => { if (!room.running) init(false); });
 addEventListener("keydown", e => { if (e.key === "Escape" && room.running) stop("Stopped."); });
 addEventListener("pagehide", () => { if (room.running) stop("Stopped."); });
 room.start = start; room.stop = stop;
 
-/** The demo has five seats at most: fewer seats are built when more were chosen. */
-async function seatsForMode() {
-  if (room.mode === "demo" && +$("seats").value > DEMO_SEATS) { $("seats").value = String(DEMO_SEATS); await init(false); }
-}
-
 let autostarted = false;
 async function init(first = true) {
   $("start").disabled = true; room.error = null;
   try {
-    // The servers are asked while the first models load.
-    const mode = first ? chooseMode() : null;
-    if (first && q.get("demo") === "1" && +$("seats").value > DEMO_SEATS) $("seats").value = String(DEMO_SEATS);
-    const built = buildSeats(+$("seats").value);
-    built.catch(() => {});                                         // (reported below, or of no interest once another build has begun)
-    await mode;
-    if (room.mode === "demo" && +$("seats").value > DEMO_SEATS) { $("seats").value = String(DEMO_SEATS); return init(false); }
-    if (!(await built)) return;
-    status(readyText());
+    if (!(await buildSeats(+$("seats").value))) return;
+    status("Ready. Fill in the connection fields and press Start.");
   } catch (error) {
     console.warn(error); room.error = String(error?.message || error);
     status(error?.code === "webgl2" ? "This browser has no WebGL 2, which the avatars need." : `The avatars could not be shown: ${room.error}`, "error");
     return;
   }
   $("start").disabled = false;
-  if (!autostarted && q.get("autostart") === "1" && !room.running) { autostarted = true; start(); }
+  if (first && !autostarted && q.get("autostart") === "1" && !room.running) { autostarted = true; start(); }
 }
 init();

@@ -1,0 +1,175 @@
+// examples/phone: a live round against a stand-in for a text model's OpenAI-compatible endpoint, streamed so she
+// starts speaking before the whole reply has arrived, a fallback to a plain request when streaming is refused, and
+// the CORS-failure message. No real gateway, no GPU beyond the headless rendering the other browser tests here
+// already use. There is no demo mode in this example (a scripted/no-credentials call was deliberately left out): the
+// call button stays disabled until a base URL and a key are both typed in, so every test here is a "live" round
+// against the stand-in, at the two viewports this kit checks by hand.
+//
+//   node --test tests/phone.test.mjs
+import test from "node:test";
+import assert from "node:assert/strict";
+import http from "node:http";
+import { GL_ARGS, start, openPage } from "./helpers.mjs";
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const until = async (fn, ms = 15000, what = "condition") => { const t = Date.now(); while (!(await fn())) { if (Date.now() - t > ms) throw new Error("timed out waiting for " + what); await sleep(50); } };
+
+/**
+ * A stand-in for a text model's OpenAI-compatible endpoint, reachable from a browser (unlike
+ * examples/ai-commons/proxy.mjs's own stand-in, this one answers CORS preflights itself: the page calls it
+ * directly, the way it would call a real gateway, Hugging Face's router, or a server of your own). A streamed
+ * request (`stream: true`, what the page asks for) is answered as SSE, one sentence at a time, each held back by
+ * `delayMs`, so a test can see the avatar start speaking before the rest of the reply has arrived; a non-streamed
+ * request gets one plain JSON reply after one `delayMs` wait.
+ */
+async function startGateway(o = {}) {
+  const state = { requests: [], delayMs: 0, reply: () => "Hello there.", rejectStreaming: false, ...o };
+  const server = http.createServer(async (req, res) => {
+    const origin = req.headers.origin || "*";
+    const cors = { "Access-Control-Allow-Origin": origin, Vary: "Origin", "Access-Control-Allow-Headers": "content-type, authorization", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
+    if (req.method === "OPTIONS") { res.writeHead(204, cors); return res.end(); }
+    const json = (code, obj) => { res.writeHead(code, { ...cors, "Content-Type": "application/json" }); res.end(JSON.stringify(obj)); };
+    if (req.method === "GET" && req.url.endsWith("/models")) return json(200, { object: "list", data: [{ id: "claude-v5.5-haiku" }] });
+    if (req.method !== "POST" || !req.url.endsWith("/chat/completions")) return json(404, { error: { message: "not found" } });
+    const chunks = []; for await (const c of req) chunks.push(c);
+    const body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
+    state.requests.push({ url: req.url, auth: req.headers.authorization || "", body });
+    const text = state.reply(body);
+    if (!body.stream || (body.stream && state.rejectStreaming)) {
+      if (state.delayMs) await sleep(state.delayMs).catch(() => {});
+      if (body.stream) return json(400, { error: { message: "this server does not support stream: true" } });
+      try { json(200, { id: "chatcmpl_1", model: body.model, choices: [{ index: 0, message: { role: "assistant", content: text }, finish_reason: "stop" }] }); } catch { /* the page had already dropped the connection (an interruption) */ }
+      return;
+    }
+    res.writeHead(200, { ...cors, "Content-Type": "text/event-stream" });
+    try {
+      // Word by word, as a real streaming model sends small token deltas: the splitter only confirms a sentence once
+      // it can see a little past its end, so a test that sent one whole sentence per chunk would hold every sentence
+      // back until the next one's chunk arrived, bunching them all up near the end instead of spreading them out.
+      for (const word of text.match(/\S+\s*/g) || [text]) {
+        if (state.delayMs) await sleep(state.delayMs).catch(() => {});
+        res.write(`data: ${JSON.stringify({ id: "chatcmpl_1", model: body.model, choices: [{ index: 0, delta: { content: word }, finish_reason: null }] })}\n\n`);
+      }
+      res.write("data: [DONE]\n\n"); res.end();
+    } catch { /* the page had already dropped the connection (an interruption) */ }
+  });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  return { state, url: `http://127.0.0.1:${server.address().port}/v1`, close: () => new Promise(resolve => { server.closeAllConnections?.(); server.close(() => resolve()); }) };
+}
+
+let site, browser, teardown;
+test.before(async () => { const env = await start(GL_ARGS); site = env.url; browser = env.browser; teardown = env.close; });
+test.after(async () => { await teardown(); });
+async function openPhone(viewport) { return openPage(browser, `${site}examples/phone/?quality=tiny`, viewport); }
+
+// ---------------------------------------------------------------- a live round against the stand-in, at a desktop size
+
+test("a live round: the call button is gated on credentials, the key is sent as a bearer token and never logged, she starts speaking before the rest of the reply has streamed in, and a new line interrupts the old one", { timeout: 60000 }, async () => {
+  const gateway = await startGateway({ delayMs: 150, reply: b => (/weather/i.test(b.messages.at(-1).content) ? "It is sunny where I am. That is, nowhere in particular." : "Hello there! It's good to meet you. I would be glad to help with whatever you have in mind today.") });
+  const page = await openPhone({ width: 1280, height: 800 });
+  const seenConsole = [];
+  page.on("console", m => seenConsole.push(m.text()));
+  try {
+    await page.waitForFunction(() => document.getElementById("callbtn").textContent === "Start call", null, { timeout: 60000 });
+    assert.equal(await page.isDisabled("#callbtn"), true, "no base URL or key yet: nothing can start");
+    await page.fill("#base-url", gateway.url);
+    assert.equal(await page.isDisabled("#callbtn"), true, "a base URL alone is not enough");
+    await page.fill("#api-key", "s3cret-test-key");
+    await page.waitForFunction(() => !document.getElementById("callbtn").disabled, null, { timeout: 5000 });
+
+    await page.click("#callbtn");
+    await page.waitForFunction(() => document.getElementById("setup").hidden === true, null, { timeout: 5000 });
+    assert.equal(await page.evaluate(() => document.body.scrollWidth <= window.innerWidth + 1), true, "no horizontal scroll");
+    assert.equal((await page.textContent("#transcript")).trim(), "", "nothing plays by itself: no demo, no dummy data");
+
+    await page.fill("#text", "Hi there, are you Iris?");
+    await page.press("#text", "Enter");
+    await until(async () => /good to meet you/.test(await page.textContent("#transcript")), 15000, "the second sentence, streamed in");
+    assert.equal(await page.evaluate(() => window.phone.stage.speaking), true, "she is already speaking");
+    assert.doesNotMatch(await page.textContent("#transcript"), /whatever you have in mind/, "the third sentence has not streamed in yet, so it is not shown or spoken");
+    assert.equal(gateway.state.requests.length, 1, "one streamed request, no separate fallback request");
+    assert.equal(gateway.state.requests[0].auth, "Bearer s3cret-test-key");
+    assert.equal(gateway.state.requests[0].body.model, "claude-v5.5-haiku");
+    assert.equal(gateway.state.requests[0].body.stream, true, "she streams the reply instead of waiting for all of it");
+    assert.match(gateway.state.requests[0].body.messages[0].content, /warm and helpful voice assistant/i);
+    assert.deepEqual(gateway.state.requests[0].body.messages.slice(1).map(m => m.role), ["user"]);
+
+    // a second line while the first reply is still streaming in: it interrupts her mid-stream and starts a new turn,
+    // without the interrupted turn's unheard tail ever appearing or triggering a second request on its own
+    await page.fill("#text", "What's the weather like?");
+    await page.press("#text", "Enter");
+    await until(async () => /sunny/.test(await page.textContent("#transcript")), 15000, "the second reply, streamed in");
+    assert.equal(gateway.state.requests.length, 2, "the interrupted first stream did not retry or fall back on its own");
+    assert.equal(gateway.state.requests[1].body.messages.at(-1).content, "What's the weather like?");
+    // the transcript keeps both of the person's lines and both of her replies: nothing here claims to drop the unheard part
+    assert.match(await page.textContent("#transcript"), /Hi there, are you Iris\?/);
+    assert.match(await page.textContent("#transcript"), /What's the weather like\?/);
+    assert.doesNotMatch(await page.textContent("#transcript"), /whatever you have in mind/, "the first reply's unheard tail, cut off mid-stream, never arrives after the interruption");
+
+    await page.click("#stop");
+    await until(async () => (await page.evaluate(() => window.phone.stage.speaking)) === false, 5000, "she falls silent after Stop");
+
+    await page.click("#endcall");
+    await page.waitForFunction(() => document.getElementById("setup").hidden === false, null, { timeout: 5000 });
+    assert.equal((await page.textContent("#transcript")).trim(), "", "ending the call clears the transcript");
+    assert.deepEqual(page.errors, []);
+  } finally {
+    await page.close(); await gateway.close();
+    assert.ok(!seenConsole.some(t => t.includes("s3cret-test-key")), "the key must never reach the console");
+  }
+});
+
+// ---------------------------------------------------------------- the CORS-failure message, at a phone size
+
+test("a failure shaped like a missing CORS header shows a plain message, not a crash, at a phone-sized viewport", { timeout: 30000 }, async () => {
+  const gateway = await startGateway();
+  const page = await openPhone({ width: 390, height: 844 });
+  try {
+    // A real cross-origin CORS block happens in the browser before the page's code ever sees a response; a server this
+    // test also controls cannot reproduce that. The nearest faithful stand-in is to make the page's own fetch to that
+    // address reject outright, which is what askGateway() actually receives in either case (see the README).
+    await page.route(`${gateway.url}/chat/completions`, route => route.abort("failed"));
+    await page.fill("#base-url", gateway.url);
+    await page.fill("#api-key", "whatever-key");
+    await page.waitForFunction(() => !document.getElementById("callbtn").disabled, null, { timeout: 60000 });
+    await page.click("#callbtn");
+    await page.waitForFunction(() => document.getElementById("setup").hidden === true, null, { timeout: 5000 });
+    assert.equal(await page.evaluate(() => document.body.scrollWidth <= window.innerWidth + 1), true, "no horizontal scroll at a phone's width");
+
+    await page.fill("#text", "Hello?");
+    await page.press("#text", "Enter");
+    await until(async () => !(await page.isHidden("#corsnote")), 10000, "the CORS note");
+    assert.match(await page.textContent("#corsnote"), /examples\/ai-commons\/proxy\.mjs/);
+    assert.match(await page.textContent("#corsnote"), /127\.0\.0\.1:8770/);
+    assert.equal(gateway.state.requests.length, 0, "the stand-in was never actually reached");
+    // the browser itself logs the aborted request to the console, the way it would a real CORS block's own failed fetch
+    assert.deepEqual(page.errors.filter(e => !/net::ERR_FAILED/.test(e)), []);
+  } finally { await page.close(); await gateway.close(); }
+});
+
+// ---------------------------------------------------------------- a server that does not support streaming
+
+test("a server that refuses stream: true gets one plain, non-streamed request instead, and still speaks the reply", { timeout: 30000 }, async () => {
+  const gateway = await startGateway({ rejectStreaming: true, reply: () => "Hello there, it's good to meet you." });
+  const page = await openPhone({ width: 1280, height: 800 });
+  try {
+    await page.fill("#base-url", gateway.url);
+    await page.fill("#api-key", "a-key");
+    await page.waitForFunction(() => !document.getElementById("callbtn").disabled, null, { timeout: 60000 });
+    await page.click("#callbtn");
+    await page.waitForFunction(() => document.getElementById("setup").hidden === true, null, { timeout: 5000 });
+
+    await page.fill("#text", "Hi there, are you Iris?");
+    await page.press("#text", "Enter");
+    await until(async () => /good to meet you/.test(await page.textContent("#transcript")), 15000, "the reply, after falling back");
+    // streamChat itself retries a 400 once without `chat_template_kwargs` before giving up on streaming (the same
+    // retry the voice-to-voice brain adapter relies on for a server that rejects that field) - two streamed attempts,
+    // then one plain, non-streamed request that succeeds.
+    assert.equal(gateway.state.requests.length, 3, "two refused streamed attempts, then one plain request");
+    assert.ok(gateway.state.requests.slice(0, 2).every(r => r.body.stream === true), "streaming was tried (twice) first");
+    assert.equal(gateway.state.requests.at(-1).body.stream, false, "then a plain request, not a crash or a stuck call");
+    assert.equal(await page.isHidden("#corsnote"), true, "a server that just lacks streaming is not reported as a CORS problem");
+    // the two refused stream: true attempts are themselves logged by the browser as failed loads; nothing else should be
+    assert.deepEqual(page.errors.filter(e => !/responded with a status of 400/.test(e)), []);
+  } finally { await page.close(); await gateway.close(); }
+});

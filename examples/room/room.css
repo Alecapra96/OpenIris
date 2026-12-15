@@ -58,6 +58,8 @@ code, pre { font-family: var(--mono); font-size: .88em; }
 .lede { margin: 0 0 14px; color: var(--muted); font-size: 13.5px; }
 .notice { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(245, 194, 107, .35); background: rgba(245, 194, 107, .08); font-size: 13.5px; overflow-wrap: anywhere; }
 .notice p { margin: 0; }
+.hint { margin: 0 0 12px; color: var(--muted); font-size: 12.5px; }
+.section { margin: 14px 0 8px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--faint); font-weight: 600; }
 .field { display: block; margin: 0 0 12px; }
 .field > span { display: block; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--faint); margin-bottom: 4px; }
 .field small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 4px; }

@@ -12,15 +12,14 @@
 <main class="page">
   <section class="room" aria-label="The room">
     <div class="line-pill" id="line" role="status" aria-live="polite" data-line="off">line: off</div>
-    <div class="mode-pill" id="mode" hidden></div>
     <div class="grid" id="grid"></div>
   </section>
 
   <aside class="panel">
     <h1>A room on one line</h1>
-    <div class="buttons"><button id="start" class="primary" type="button" disabled>Start</button><button id="switch" type="button" hidden></button></div>
+    <div class="buttons"><button id="start" class="primary" type="button" disabled>Start</button></div>
     <p class="status" id="status" role="status" aria-live="polite">Loading the avatars…</p>
-    <p class="lede">Several avatars talk <strong>with each other</strong>, and you can join by typing. They share one line the way stations share a wire: each waits until the line is free and then a random moment, the first one takes the line and speaks, the others hold until it is free again. One text model writes every seat's lines and one speech model gives every seat a voice, both on your own machine: the <a href="https://github.com/mblakemore/OpenIris/tree/main/examples/room#readme">README</a> says how. <a href="https://github.com/mblakemore/OpenIris">OpenIris on GitHub</a>.</p>
+    <p class="lede">Several avatars talk <strong>with each other</strong>, and you can join by typing. They share one line the way stations share a wire: each waits until the line is free and then a random moment, the first one takes the line and speaks, the others hold until it is free again. One text model writes every seat's lines and one speech model gives every seat a voice: connect them below. <a href="https://github.com/mblakemore/OpenIris/tree/main/examples/room#readme">README</a>. <a href="https://github.com/mblakemore/OpenIris">OpenIris on GitHub</a>.</p>
 
     <div class="notice" id="notice" hidden>
       <p id="notice-text"></p>
@@ -31,19 +30,34 @@
       <button id="say-send" type="submit" disabled>Send</button>
     </form>
 
-    <label class="field" data-for="live"><span>What they talk about</span><input id="topic" type="text" autocomplete="off" value="Would you rather live by the sea or in the mountains, and why?"></label>
+    <label class="field"><span>What they talk about</span><input id="topic" type="text" autocomplete="off" value="Would you rather live by the sea or in the mountains, and why?"></label>
     <div class="row">
       <label class="field"><span>Seats</span><select id="seats"></select></label>
       <label class="field"><span>Stop after (turns)</span><input id="turns" type="number" min="1" max="500" step="1" value="30"></label>
     </div>
 
-    <details id="servers" data-for="live"><summary>Servers</summary>
-      <label class="field"><span>Speech model (http)</span><input id="lfm3" type="text" spellcheck="false" autocomplete="off"><small>A server with <code>POST /v1/audio/speech</code> that streams PCM, such as LFM3-Audio on llama.cpp. It makes every voice in the room, one sentence at a time. The default is this page's own server, which passes <code>/lfm3</code> on when it was started with <code>--proxy</code>.</small></label>
-      <label class="field"><span>Text model (http)</span><input id="brain" type="text" spellcheck="false" autocomplete="off"><small>Any OpenAI-style chat server (<code>/v1/chat/completions</code>). It writes every seat's lines. The default is <code>/brain</code> on this page's own server.</small></label>
+    <details id="servers" open><summary>Connect the models</summary>
+      <p class="hint">Nothing plays until both of these answer: no demo, no recorded data. Any OpenAI-compatible text model and any server with <code>POST /v1/audio/speech</code> that streams PCM will do.</p>
+
+      <label class="field"><span>Example to fill in</span>
+        <select id="preset">
+          <option value="" selected>Choose one…</option>
+          <option value="ucsb">UCSB AI Commons</option>
+          <option value="hf">Hugging Face</option>
+          <option value="own">Your own server</option>
+        </select>
+      </label>
+
+      <h2 class="section">Text model (the "brain")</h2>
+      <label class="field"><span>Base URL</span><input id="brain" type="text" spellcheck="false" autocomplete="off"><small id="brain-hint">Any OpenAI-style chat server (<code>/v1/chat/completions</code>). It writes every seat's lines. The default is <code>/brain</code> on this page's own server, which passes it on when the server was started with <code>--proxy</code>.</small></label>
       <div class="row">
-        <label class="field"><span>Text model name (optional)</span><input id="model" type="text" spellcheck="false" autocomplete="off"></label>
-        <label class="field"><span>API key (optional)</span><input id="key" type="password" autocomplete="off" spellcheck="false"><small>Kept in this tab's memory only.</small></label>
+        <label class="field"><span>Model name (optional)</span><input id="model" type="text" spellcheck="false" autocomplete="off"><small id="model-hint">Needed by some gateways, such as Hugging Face's.</small></label>
+        <label class="field"><span>API key / token (optional)</span><input id="key" type="password" autocomplete="off" spellcheck="false"><small id="key-hint">Sent as <code>Authorization: Bearer</code>. Kept in this tab's memory only.</small></label>
       </div>
+
+      <h2 class="section">Speech model</h2>
+      <label class="field"><span>Base URL</span><input id="lfm3" type="text" spellcheck="false" autocomplete="off"><small>A server with <code>POST /v1/audio/speech</code> that streams PCM, such as LFM3-Audio on llama.cpp. It makes every voice in the room, one sentence at a time. The default is <code>/lfm3</code> on this page's own server. Any https:// address you run yourself works too, for example over Tailscale; a page served over https cannot reach a plain http:// address on another machine.</small></label>
+      <label class="field"><span>API key / token (optional)</span><input id="speechKey" type="password" autocomplete="off" spellcheck="false"><small>Sent as <code>Authorization: Bearer</code>, if your server expects one. Kept in this tab's memory only.</small></label>
     </details>
 
     <details open><summary>Transcript</summary><ol class="transcript" id="transcript" aria-live="polite"></ol></details>

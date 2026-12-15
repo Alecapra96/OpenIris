@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenIris: a phone call with the avatar</title>
+<link rel="stylesheet" href="phone.css">
+<body>
+<main>
+  <header>
+    <h1>Call Iris</h1>
+  </header>
+
+  <div id="screens">
+  <!-- ---- setup: a sign-in sheet over the call screen, filled in before the call starts ---- -->
+  <section id="setup" class="sheet">
+    <p class="lede">
+      Talk with an OpenIris avatar as a voice assistant, right from this page: no server of your own to run. Your
+      microphone and your browser's own voice do the listening and the speaking; a text model reached straight from
+      the page writes what she says.
+    </p>
+    <div id="livefields">
+      <label class="field">Text model base URL
+        <input id="base-url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…/v1">
+      </label>
+      <div class="presets" role="group" aria-label="A base URL to start from">
+        <button type="button" id="preset-aicommons" class="chip">UCSB AI Commons</button>
+        <button type="button" id="preset-hf" class="chip">Hugging Face</button>
+        <button type="button" id="preset-own" class="chip">Your own server</button>
+      </div>
+      <label class="field">API key or token
+        <input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="Sent as Authorization: Bearer …">
+      </label>
+    </div>
+    <div class="row">
+      <label class="field" id="modelfield">Model
+        <input id="model" type="text" autocomplete="off" spellcheck="false" placeholder="claude-v5.5-haiku">
+      </label>
+      <label class="field">Avatar
+        <select id="avatar"></select>
+      </label>
+    </div>
+    <details>
+      <summary>Her instructions (a system prompt)</summary>
+      <textarea id="persona" spellcheck="false"></textarea>
+    </details>
+    <p class="note">
+      The key is sent only to the base URL above, as <code>Authorization: Bearer …</code>, held in this tab's
+      memory, and never logged or written down. See <a href="../ai-commons/README.md">../ai-commons/README.md</a>
+      for one way to get a key.
+    </p>
+    <button id="callbtn" class="primary" disabled>Loading the avatar…</button>
+    <p class="note">Enter a base URL and a key above, then press Start call, to begin.</p>
+    <p id="setup-status" class="status" role="status"></p>
+  </section>
+
+  <!-- ---- the call: the avatar, a state pill, the transcript, and the controls ---- -->
+  <section id="call">
+    <div id="stage">
+      <canvas id="canvas"></canvas>
+      <p id="state" class="pill"><span id="dot"></span><span id="state-text">Off</span></p>
+    </div>
+
+    <div id="transcript" aria-live="polite" aria-label="The call so far"></div>
+
+    <form id="type">
+      <input id="text" autocomplete="off" placeholder="Type to Iris…" aria-label="Type to Iris" disabled>
+      <button id="send" disabled>Send</button>
+      <button id="mic" type="button" disabled aria-pressed="false" title="Microphone">Mic</button>
+      <button id="stop" type="button" disabled title="Stop her talking">Stop</button>
+    </form>
+    <p class="note" id="micnote" hidden>
+      While the call is live the microphone listens continuously, the way a phone call does; this uses the
+      browser's own speech recognition, which in Chrome sends your audio to the browser vendor's servers. The
+      microphone closes itself while she is talking, so it cannot hear her from the speakers.
+      <label><input type="checkbox" id="headphones"> I'm on headphones: let me interrupt her by voice</label>
+    </p>
+
+    <p id="corsnote" class="status error" hidden>
+      Could not reach that address from this page. A browser only calls another address when it answers with CORS
+      headers for this page's origin. If you are using the AI Commons gateway, run
+      <a href="../ai-commons/README.md"><code>examples/ai-commons/proxy.mjs</code></a> on your own machine and put
+      <code>http://127.0.0.1:8770/v1</code> in the base-URL field instead. Another server may need its own CORS
+      setting turned on; see its own docs.
+    </p>
+
+    <button id="endcall" class="primary">End call</button>
+  </section>
+
+  <p class="note"><a href="README.md">How it works (README)</a> · <a href="https://github.com/mblakemore/OpenIris">OpenIris on GitHub</a></p>
+  </div>
+</main>
+<!-- One audio element for the whole call: every line is played through it. -->
+<audio id="voice" preload="auto"></audio>
+<script type="module" src="app.js"></script>
+</body>
+</html>

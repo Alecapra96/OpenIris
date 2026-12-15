@@ -6,7 +6,7 @@
 //
 // This file has no page in it and runs in Node too (tests/reflex.test.mjs): the prompt, the hand-off tool, the rules that
 // turn the model's reply into a decision, and the front end that speaks and forwards a turn through two functions the
-// caller gives it. page.js gives it the agent-server; demo.js gives it a script.
+// caller gives it. page.js gives it a real small model and the agent-server; nothing here plays scripted lines.
 import { tidySpoken, canonTags, capHistory, recordTurn, brainApi, FACE_RULES } from "../voice-to-voice/adapters/brain.js";
 
 export const REFLEX = Object.freeze({ maxTokens: 120, temperature: 0.4, timeoutMs: 8000, holdChars: 90, noteChars: 1400, historyTurns: 12, historyWords: 1500, waitMs: 120000 });
@@ -113,7 +113,7 @@ export function createReflex(o) {
     const ask = extras => f(api + "/chat/completions", { method: "POST", headers, body: JSON.stringify(extras ? { ...body, chat_template_kwargs: { enable_thinking: false } } : body), signal: both });
     let r;
     try { r = await ask(true); if (r.status === 400) r = await ask(false); }
-    catch (error) { if (signal?.aborted) throw error; throw new Error(isAbort(error) ? `The reflex model did not answer within ${REFLEX.timeoutMs / 1000} s.` : "The reflex model did not answer. Is it running at that address, and does it allow requests from this page?"); }
+    catch (error) { if (signal?.aborted) throw error; throw new Error(isAbort(error) ? `The reflex model did not answer within ${REFLEX.timeoutMs / 1000} s.` : "The reflex model did not answer. A browser reports a blocked cross-origin (CORS) reply the same way as no answer at all, so: is it running at that address, and does its server send CORS headers for this page's origin?"); }
     if (!r.ok) throw new Error(`The reflex model refused the request (${r.status}).`);
     return (await r.json())?.choices?.[0]?.message || {};
   }

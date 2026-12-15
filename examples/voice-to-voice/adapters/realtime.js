@@ -63,11 +63,17 @@ export function recapNote(said) {
   return `(This conversation has been going on for a while. The last things you said to the user were: ${last.map(x => `“${quote(x.text, 200)}”${x.interrupted ? " (cut off there)" : ""}`).join(" ")})`;
 }
 
-/** Why a page cannot open this socket, in words (https page + ws:// to another machine), or null. */
+/**
+ * Why a page cannot open this address, in words (an https page reaching a plain http:// or ws:// address on another
+ * machine), or null. Covers both a WebSocket address (ws://) and a plain fetch address (http://), so other adapters
+ * (room.js's speech and text model addresses) can reuse it instead of writing the same check again.
+ */
 export function mixedContentProblem(url, page = globalThis.location) {
   try {
     const u = new URL(url);
-    if (page?.protocol === "https:" && u.protocol === "ws:" && !/^(127\.0\.0\.1|localhost|\[::1\])$/.test(u.hostname)) return "This page is served over https, and browsers refuse an unencrypted ws:// connection from it to another machine. Use a wss:// address, or open the page on the machine that runs the server.";
+    if (page?.protocol !== "https:" || /^(127\.0\.0\.1|localhost|\[::1\])$/.test(u.hostname)) return null;
+    if (u.protocol === "ws:") return "This page is served over https, and browsers refuse an unencrypted ws:// connection from it to another machine. Use a wss:// address, or open the page on the machine that runs the server.";
+    if (u.protocol === "http:") return "This page is served over https, and browsers refuse a plain http:// request from it to another machine. Use an https:// address, or open the page on the machine that runs the servers.";
   } catch { /* not a URL: connect() will say */ }
   return null;
 }

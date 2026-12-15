@@ -1,6 +1,7 @@
 // The reflex example (examples/reflex): the decision and hand-off logic on its own, the small-model client against a
 // stand-in chat server, then end to end: the real agent-server (--tts tone), the reflex page in headless Chromium and
-// the same stand-in as the small model. Last, the demo mode on a plain static server. No language model is called.
+// the same stand-in as the small model, connected through the page's connection screen. Last, the page without any
+// agent-server at all: a plain message and the connection screen, nothing scripted. No language model is called.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
@@ -9,7 +10,6 @@ import { GL_ARGS, openPage } from "./helpers.mjs";
 import { startServer } from "../scripts/serve.mjs";
 import { startServerProcess, followEvents, api, sleep, mouthPeak } from "./agent-helpers.mjs";
 import { createReflex, createFront, decide, readReply, spokenLine, promises, noteOf, HOLDING, TOOL, ASK_AGENT, REFLEX_RULES } from "../examples/reflex/reflex.js";
-import { demoThink, demoAgent, SCRIPT } from "../examples/reflex/demo.js";
 
 const until = async (fn, ms = 8000, what = "condition") => { const t = Date.now(); while (!(await fn())) { if (Date.now() - t > ms) throw new Error("timed out waiting for " + what); await sleep(20); } };
 
@@ -177,11 +177,9 @@ test("the front end: a line that overtakes one still being decided carries its w
   assert.equal((await fourth).text, "Hello? Anyone?");
 });
 
-test("the demo's stand-ins: small talk is answered, a question is handed on and the pretend agent answers it", async () => {
-  assert.equal((await demoThink(SCRIPT[0])).reflex, "handled");
-  const q = await demoThink(SCRIPT[1]); assert.equal(q.reflex, "escalated"); assert.equal(q.line, HOLDING);
-  assert.equal((await demoThink(SCRIPT[2])).reflex, "handled");
-  assert.match(demoAgent(SCRIPT[1]).text, /Everest/); assert.match(demoAgent("Anything else").text, /demo/);
+test("a connection that fails the way a missing CORS header would: the message says so plainly, not just \"no answer\"", async () => {
+  const noCors = { fetch: async () => { throw new TypeError("Failed to fetch"); } };
+  await assert.rejects(createReflex({ url: "https://example.invalid", ...noCors }).think("Hello"), /CORS/);
 });
 
 // ---------------------------------------------------------------- end to end
@@ -307,31 +305,45 @@ test("the agent-server ignores marks it does not know, and keeps the fields shor
   assert.equal(two.said.length, 500); assert.equal(two.note.length, 1500);
 });
 
-test("without a server the page offers the demo; the demo plays its script: answered at once, handed on, answered by the pretend agent", { timeout: 240000 }, async () => {
+test("without an agent-server the page shows a plain message and the connection screen; nothing scripted plays", { timeout: 120000 }, async () => {
   const site = await startServer({ port: 0, base: "/" });
   try {
     const plain = await openPage(browser, `${site.url}examples/reflex/?quality=tiny`, { width: 480, height: 760 });
     await plain.waitForFunction(() => !document.getElementById("noserver").hidden, null, { timeout: 120000 });
     assert.equal(await plain.isDisabled("#start"), true);
-    assert.match(await plain.getAttribute("#demolink", "href"), /demo=1/);
-    await plain.click("#demolink");
-    await plain.waitForFunction(() => !document.getElementById("start").disabled, null, { timeout: 120000 });
-    assert.equal(await plain.isVisible("#badge"), true); assert.equal(await plain.isVisible("#settings"), false);
-    await plain.click("#start");
-    const log = () => plain.textContent("#log");
-    await until(async () => /Hello Iris!”\n.*reflex: answered here/s.test(await log()), 30000, "the greeting answered by the reflex");
-    await until(async () => /tallest mountain.*reflex: passed to the agent.*holding line first/s.test(await log()), 60000, "the hand-off");
-    await plain.waitForFunction(() => /Everest/.test(document.getElementById("caption").textContent), null, { timeout: 60000 });
-    assert.equal(await plain.getAttribute("#caption", "data-from"), "agent");
-    await until(async () => /agent: {2}first sound [\d.]+ s after the hand-off/.test(await log()), 10000, "the pretend agent's answer");
-    await until(async () => /that is all.*reflex: answered here/s.test(await log()), 90000, "the thanks answered by the reflex");
-    // a line of the visitor's own
-    await plain.fill("#text", "How does the aligner work?"); await plain.press("#text", "Enter");
-    await until(async () => /aligner work.*reflex: passed to the agent/s.test(await log()), 30000, "a typed line handed on");
-    await plain.waitForFunction(() => /no real agent/.test(document.getElementById("caption").textContent), null, { timeout: 60000 });
-    const history = await plain.evaluate(() => window.front.history);
-    assert.equal(history[0].content, "Hello Iris!"); assert.ok(history.some(m => m.role === "assistant" && /Everest/.test(m.content)));
-    assert.deepEqual(plain.errors.filter(e => !/404/.test(e)), []);   // (the question to a server that is not there)
+    assert.equal(await plain.textContent("#status"), "No agent-server here");
+    assert.equal(await plain.$("#demolink"), null, "no demo link exists at all");
+    assert.equal(await plain.$("#badge"), null, "no demo badge in the markup");
+    assert.equal(await plain.isVisible("#settings"), true, "the connection screen is shown regardless");
+    assert.deepEqual(await plain.evaluate(() => ["brain-url", "brain-key", "brain-model", "brain-preset"].map(id => !!document.getElementById(id))), [true, true, true, true]);
+    // nothing plays by itself: waiting a moment leaves the log empty and Start still disabled
+    await sleep(500);
+    assert.equal((await plain.textContent("#log")).trim(), "");
+    assert.equal(await plain.isDisabled("#start"), true);
+    // the preset picker only changes placeholders, filling in nothing
+    await plain.selectOption("#brain-preset", "aicommons");
+    assert.match(await plain.getAttribute("#brain-url", "placeholder"), /execute-api/);
+    assert.equal(await plain.inputValue("#brain-url"), "");
+    await plain.selectOption("#brain-preset", "huggingface");
+    assert.equal(await plain.getAttribute("#brain-url", "placeholder"), "https://router.huggingface.co/v1");
+    assert.deepEqual(plain.errors.filter(e => !/404/.test(e)), []);   // (the probe to a server that is not there)
     await plain.close();
   } finally { await site.close(); }
+});
+
+test("the connection screen's own fields reach the real small model, end to end, without a query-string shortcut", { timeout: 120000 }, async () => {
+  const chat2 = await startMockChat();
+  try {
+    const page2 = await openPage(browser, `${server.url}examples/reflex/?quality=tiny`, { width: 480, height: 760 });
+    await page2.waitForFunction(() => !document.getElementById("start").disabled, null, { timeout: 120000 });
+    await page2.fill("#brain-url", chat2.url);
+    await page2.click("#start");
+    await page2.waitForFunction(() => document.getElementById("status").textContent === "Ready", null, { timeout: 20000 });
+    const log = () => page2.textContent("#log");
+    await until(async () => /the model at .* is ready/.test(await log()), 15000, "the warm-up, from the typed-in address");
+    await page2.fill("#text", "Hello there"); await page2.press("#text", "Enter");
+    await until(async () => /reflex: answered here/.test(await log()), 20000, "the greeting answered by the reflex");
+    assert.equal(chat2.state.requests.length, 2, "warm-up plus the one real turn");
+    await page2.close();
+  } finally { await chat2.close(); }
 });
