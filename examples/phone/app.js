@@ -4,11 +4,15 @@
 // page, on any OpenAI-compatible address: the UCSB AI Commons gateway, Hugging Face's router, or your own server
 // (gateway.js). A base URL and a key are required before a call can start; nothing is played or guessed without them.
 import { createStage, AVATARS } from "../agent-server/stage.js";
+import { resolveVoiceFor } from "../agent-server/browser-voice.js";
 import { askGateway, streamReply, systemPrompt, IRIS_PERSONA, DEFAULT_MODEL, PRESETS, forAvatar, forTranscript } from "./gateway.js";
 import { capHistory } from "../voice-to-voice/adapters/brain.js";
 
 const $ = id => document.getElementById(id);
 const query = new URLSearchParams(location.search);
+
+// Marcus is the one male character in this kit; every other avatar here is written and voiced as female.
+const GENDER = { iris: "female", sofia: "female", marcus: "male", nova: "female", nami: "female" };
 
 // ---- avatar and persona, filled in before the call
 for (const id of AVATARS) $("avatar").add(new Option(id[0].toUpperCase() + id.slice(1), id));
@@ -65,8 +69,9 @@ function updateState() {
 function setThinking(on) { thinking = on; updateState(); }
 
 try {
+  const voiceName = query.get("voice") || await resolveVoiceFor(GENDER[avatar] || "female", navigator.language);
   stage = await createStage({
-    canvas: $("canvas"), audio: $("voice"), avatar, quality: query.get("quality") || "small",
+    canvas: $("canvas"), audio: $("voice"), avatar, quality: query.get("quality") || "small", voiceName,
     onProgress: f => setupStatus(`Loading ${Math.round(f * 100)}%…`),
     onCaption: () => {},   // a turn can hold several queued sentences sharing one transcript line (see speak()); each one's own text is already shown the moment it is queued, so nothing more to add as it plays
     onStart: item => { speakingId = item.id; updateState(); setEars(); $("stop").disabled = false; },

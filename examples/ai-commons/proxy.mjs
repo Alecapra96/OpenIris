@@ -3,7 +3,7 @@
 // endpoint" can use a Claude model on the gateway instead of a local model.
 //
 //   AICOMMONS_BASE_URL=https://<stage>.execute-api.us-west-2.amazonaws.com/v1  AICOMMONS_API_KEY=<key> \
-//   node examples/ai-commons/proxy.mjs [--port 8770] [--host 127.0.0.1] [--model claude-v5.5-haiku]
+//   node examples/ai-commons/proxy.mjs [--port 8770] [--host 127.0.0.1] [--model claude-v5.5-sonnet]
 //
 // The gateway serves an OpenAI-compatible chat endpoint directly (POST <base>/v1/chat/completions, GET <base>/v1/models,
 // header `Authorization: Bearer <key>`) alongside its Anthropic one, so no translation is needed: this program is a thin
@@ -17,7 +17,7 @@ import http from "node:http";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 
-export const DEFAULTS = { port: 8770, host: "127.0.0.1", model: "claude-v5.5-haiku" };
+export const DEFAULTS = { port: 8770, host: "127.0.0.1", model: "claude-v5.5-sonnet" };
 
 /** The gateway address without a trailing `/v1`: people paste either form. */
 export function gatewayRoot(url) {

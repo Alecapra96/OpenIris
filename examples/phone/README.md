@@ -32,7 +32,7 @@ installed voice.** See [Tests](#tests) and [Known limits](#known-limits).
    becomes an interruption too. A tap on the avatar, the **Stop** button, or Esc always interrupts her.
 
 Address options, all optional: `avatar=iris|sofia|marcus|nova|nami`, `quality=full|small|tiny`, `base=<address>`,
-`model=<name>` (default `claude-v5.5-haiku`).
+`model=<name>` (default `claude-v5.5-sonnet`).
 
 ## The text model, straight from the page
 

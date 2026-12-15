@@ -4,7 +4,7 @@
 // proxy is sometimes the only way to reach it), Hugging Face's router, or any https server of your own.
 import { brainApi, canonTags, tidySpoken, createSentences, streamChat } from "../voice-to-voice/adapters/brain.js";
 
-export const DEFAULT_MODEL = "claude-v5.5-haiku";
+export const DEFAULT_MODEL = "claude-v5.5-sonnet";
 
 /** The three address presets offered on the page: a base URL to start from, and a hint for the model field. */
 export const PRESETS = {

@@ -28,7 +28,7 @@ $("avatar").onchange = () => { query.set("avatar", $("avatar").value); location.
 // is a real address, and nothing is sent until you press Start.
 const PRESETS = {
   own: { url: "https://your-own-server/v1", model: "", key: "API key / token (optional; kept in this tab's memory only)" },
-  aicommons: { url: "https://<stage>.execute-api.us-west-2.amazonaws.com/v1", model: "claude-v5.5-haiku", key: "UCSB AI Commons API key" },
+  aicommons: { url: "https://<stage>.execute-api.us-west-2.amazonaws.com/v1", model: "claude-v5.5-sonnet", key: "UCSB AI Commons API key" },
   huggingface: { url: "https://router.huggingface.co/v1", model: "<provider>/<model>", key: "Hugging Face access token" },
 };
 function applyPreset(id) {

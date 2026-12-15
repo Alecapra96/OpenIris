@@ -10,6 +10,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import { GL_ARGS, start, openPage } from "./helpers.mjs";
+import { voiceNameFor, resolveVoiceFor } from "../examples/agent-server/browser-voice.js";
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const until = async (fn, ms = 15000, what = "condition") => { const t = Date.now(); while (!(await fn())) { if (Date.now() - t > ms) throw new Error("timed out waiting for " + what); await sleep(50); } };
@@ -57,6 +58,46 @@ async function startGateway(o = {}) {
   return { state, url: `http://127.0.0.1:${server.address().port}/v1`, close: () => new Promise(resolve => { server.closeAllConnections?.(); server.close(() => resolve()); }) };
 }
 
+// ---------------------------------------------------------------- picking a voice by the avatar's gender
+
+// voiceNameFor/resolveVoiceFor's hasBrowserVoice() check needs this global to exist; Node has neither it nor speechSynthesis.
+globalThis.SpeechSynthesisUtterance = globalThis.SpeechSynthesisUtterance || function () {};
+function fakeVoices(voices) { globalThis.speechSynthesis = { getVoices: () => voices.map(name => ({ name, lang: "en-US" })), addEventListener: () => {} }; }
+
+test("voiceNameFor: a female or male voice is picked by its own name, in no particular installed order; an unknown gender's name list, or no matching voice, falls back to null (the browser's own default)", () => {
+  fakeVoices(["Microsoft David Desktop", "Microsoft Zira Desktop", "Google UK English Male"]);
+  assert.equal(voiceNameFor("female"), "Microsoft Zira Desktop");
+  assert.equal(voiceNameFor("male"), "Microsoft David Desktop");
+  fakeVoices(["Google 日本語", "Otoya"]);
+  assert.equal(voiceNameFor("female"), null, "no name on the female list is installed");
+  fakeVoices([]);
+  assert.equal(voiceNameFor("female"), null, "no voices at all yet");
+  delete globalThis.speechSynthesis;
+  assert.equal(voiceNameFor("female"), null, "no speech synthesis in this browser at all");
+});
+
+test("voiceNameFor: a lang filter only considers that language's voices", () => {
+  globalThis.speechSynthesis = { getVoices: () => [{ name: "Microsoft Zira Desktop", lang: "en-US" }, { name: "Microsoft Hortense Desktop", lang: "fr-FR" }], addEventListener: () => {} };
+  assert.equal(voiceNameFor("female", "fr-FR"), "Microsoft Hortense Desktop");
+  assert.equal(voiceNameFor("female", "de-DE"), null, "no French or English voice counts for German");
+});
+
+test("resolveVoiceFor: resolves at once when a voice is already installed, and waits for voiceschanged otherwise, up to half a second", async () => {
+  fakeVoices(["Microsoft Zira Desktop"]);
+  assert.equal(await resolveVoiceFor("female"), "Microsoft Zira Desktop", "no wait needed: the list is already there");
+
+  let handler = null;
+  globalThis.speechSynthesis = { getVoices: () => [], addEventListener: (name, fn) => { if (name === "voiceschanged") handler = fn; } };
+  const pending = resolveVoiceFor("female");
+  globalThis.speechSynthesis.getVoices = () => [{ name: "Microsoft Zira Desktop", lang: "en-US" }];
+  handler();
+  assert.equal(await pending, "Microsoft Zira Desktop", "voiceschanged fired, so the wait ends early");
+
+  globalThis.speechSynthesis = { getVoices: () => [], addEventListener: () => {} };   // never fires: falls back to the 500ms timeout
+  assert.equal(await resolveVoiceFor("female"), null);
+  delete globalThis.speechSynthesis;
+});
+
 let site, browser, teardown;
 test.before(async () => { const env = await start(GL_ARGS); site = env.url; browser = env.browser; teardown = env.close; });
 test.after(async () => { await teardown(); });
@@ -89,7 +130,7 @@ test("a live round: the call button is gated on credentials, the key is sent as 
     assert.doesNotMatch(await page.textContent("#transcript"), /whatever you have in mind/, "the third sentence has not streamed in yet, so it is not shown or spoken");
     assert.equal(gateway.state.requests.length, 1, "one streamed request, no separate fallback request");
     assert.equal(gateway.state.requests[0].auth, "Bearer s3cret-test-key");
-    assert.equal(gateway.state.requests[0].body.model, "claude-v5.5-haiku");
+    assert.equal(gateway.state.requests[0].body.model, "claude-v5.5-sonnet");
     assert.equal(gateway.state.requests[0].body.stream, true, "she streams the reply instead of waiting for all of it");
     assert.match(gateway.state.requests[0].body.messages[0].content, /warm and helpful voice assistant/i);
     assert.deepEqual(gateway.state.requests[0].body.messages.slice(1).map(m => m.role), ["user"]);

@@ -48,6 +48,44 @@ export const hasBrowserVoice = () => !!synth() && typeof SpeechSynthesisUtteranc
 /** Call inside a click: some browsers only let speechSynthesis start after one. */
 export function unlockBrowserVoice() { if (hasBrowserVoice()) { synth().cancel(); synth().speak(new SpeechSynthesisUtterance("")); } }
 
+// The Web Speech API gives a voice's name and language, never its gender, so picking one by gender means guessing from
+// the name: these are real voice names shipped by the major browsers and operating systems (Windows, macOS/iOS,
+// Chrome OS/Android, and Chrome's own "Google ..." voices), in no particular order of preference beyond "try them in
+// this order". A voice this misses just falls back to the browser's own default, same as asking for no voice at all.
+const FEMALE_VOICE_NAMES = ["zira", "aria", "jenny", "michelle", "ava", "emma", "samantha", "victoria", "karen", "moira", "tessa", "fiona", "susan", "allison", "serena", "kate", "salli", "joanna", "kendra", "kimberly", "ivy", "female", "flo", "shelley", "hortense", "amelie", "helena", "monica", "petra", "anna"];
+const MALE_VOICE_NAMES = ["david", "guy", "mark", "ryan", "christopher", "alex", "daniel", "fred", "arthur", "matthew", "justin", "male", "eric", "oliver", "paul", "thomas", "pablo", "jorge", "stefan", "yannick"];
+
+/**
+ * The name of an installed voice that sounds like the given gender by its own name, best match first; or null if the
+ * browser has no voice list yet (common right after a page loads: call again once `speechSynthesis.onvoiceschanged`
+ * fires) or none of these names is installed, in which case the caller gets the browser's own default voice by
+ * passing no `voiceName` at all.
+ * @param {"female" | "male"} gender
+ * @param {string} [lang] a BCP-47 tag ("en-GB"): voices for other languages are not considered when this is given
+ */
+export function voiceNameFor(gender, lang) {
+  if (!hasBrowserVoice()) return null;
+  const voices = synth().getVoices();
+  const pool = lang ? voices.filter(v => v.lang?.toLowerCase().startsWith(lang.slice(0, 2).toLowerCase())) : voices;
+  for (const hint of gender === "male" ? MALE_VOICE_NAMES : FEMALE_VOICE_NAMES) {
+    const v = pool.find(v => v.name.toLowerCase().includes(hint));
+    if (v) return v.name;
+  }
+  return null;
+}
+
+/** `voiceNameFor`, waiting once for the voice list if the browser has not loaded it yet (most browsers; a few never
+ * report it changing, so this also gives up after half a second and returns whatever is there by then, if anything). */
+export function resolveVoiceFor(gender, lang) {
+  const now = voiceNameFor(gender, lang);
+  if (now || !hasBrowserVoice() || synth().getVoices().length) return Promise.resolve(now);
+  return new Promise(resolve => {
+    let done = false; const finish = () => { if (done) return; done = true; resolve(voiceNameFor(gender, lang)); };
+    synth().addEventListener?.("voiceschanged", finish, { once: true });
+    setTimeout(finish, 500);
+  });
+}
+
 /**
  * Say `text` with the browser's voice. Resolves when it ends: "ended", "stopped" (cancel() was called), or "silent" when the
  * browser has no voice that starts within `startMs` (a headless browser, or no voices installed): the caller then lets the

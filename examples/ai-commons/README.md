@@ -34,7 +34,7 @@ export AICOMMONS_API_KEY="<key>"
 node examples/ai-commons/proxy.mjs                    # http://127.0.0.1:8770/v1
 ```
 
-These are the same two variables agent.py reads. Options: `--port 8770`, `--host 127.0.0.1`, `--model claude-v5.5-haiku`
+These are the same two variables agent.py reads. Options: `--port 8770`, `--host 127.0.0.1`, `--model claude-v5.5-sonnet`
 (the default model, used whenever a page asks for a model that is not named `claude...`).
 
 Then give a page the proxy as its text model. With the kit's server passing requests on:

@@ -47,7 +47,7 @@ const logLine = text => { const line = `${(performance.now() / 1000).toFixed(2).
 // router, and a server of the person's own. None of these is a separate code path: every preset ends up in the same
 // Base URL / key / model fields that liveWires() reads.
 const PRESETS = {
-  ucsb: { brain: `${location.origin}/brain`, brainHint: "The kit's ai-commons proxy (see examples/ai-commons/README.md), or the gateway directly: https://<stage>.execute-api.us-west-2.amazonaws.com/v1", model: "claude-v5.5-haiku", modelHint: "The gateway's own default is used when this is left as a local model's name.", keyHint: "Not needed through the proxy; the gateway's own key otherwise." },
+  ucsb: { brain: `${location.origin}/brain`, brainHint: "The kit's ai-commons proxy (see examples/ai-commons/README.md), or the gateway directly: https://<stage>.execute-api.us-west-2.amazonaws.com/v1", model: "claude-v5.5-sonnet", modelHint: "The gateway's own default is used when this is left as a local model's name.", keyHint: "Not needed through the proxy; the gateway's own key otherwise." },
   hf: { brain: "https://router.huggingface.co/v1", brainHint: "Hugging Face's OpenAI-compatible router.", model: "<provider>/<model>", modelHint: "For example meta-llama/Llama-3.1-8B-Instruct.", keyHint: "A Hugging Face access token, sent as Authorization: Bearer." },
   own: { brain: "https://your-box.example/v1", brainHint: "Any OpenAI-compatible https:// server you run yourself, for example over Tailscale.", model: "", modelHint: "Whatever name your server answers to, if any.", keyHint: "Whatever token your server expects, if any." },
 };
