@@ -16,8 +16,10 @@ installed voice.** See [Tests](#tests) and [Known limits](#known-limits).
 
 ## Try it
 
-1. Open <http://127.0.0.1:8787/examples/phone/> (`npm run serve`).
-2. Fill in a base URL and a key. Three presets under the base-URL field fill in a starting address:
+1. Open <http://127.0.0.1:8787/examples/phone/> (`npm run serve`). She shows up first, by herself — nothing else,
+   no sheet in front of her — with a **Start a call** button once she has finished loading.
+2. Press **Start a call** to open the sign-in sheet, then fill in a base URL and a key. Three presets under the
+   base-URL field fill in a starting address:
    - **UCSB AI Commons** — the base URL looks like `https://<stage>.execute-api.us-west-2.amazonaws.com/v1`.
    - **Hugging Face** — `https://router.huggingface.co/v1`, a Hugging Face access token as the key, and a model
      name like `<provider>/<model>` in the Model field.
@@ -29,9 +31,9 @@ installed voice.** See [Tests](#tests) and [Known limits](#known-limits).
    continuously, the way a phone call does, and closes itself while she is talking (the recognizer would otherwise
    hear her voice from the speakers and answer it); on headphones, check "I'm on headphones" and speaking over her
    becomes an interruption too. A tap on the avatar, the **Stop** button, or Esc always interrupts her.
-4. **Switch avatars any time** — the Avatar field on the sign-in sheet, or the small picker on the call screen
-   itself, both switch in place: nothing else typed in is lost, and switching mid-call interrupts whatever she was
-   saying, then keeps the same conversation going as the new face once it has loaded.
+4. **Switch avatars any time** — the small picker on the splash and call screens, or the Avatar field on the
+   sign-in sheet, all switch in place: nothing else typed in is lost, and switching mid-call interrupts whatever
+   she was saying, then keeps the same conversation going as the new face once it has loaded.
 
 Address options, all optional: `avatar=iris|sofia|marcus|nova|nami`, `quality=full|small|tiny`, `base=<address>`,
 `model=<name>` (default `claude-v5.5-sonnet`).

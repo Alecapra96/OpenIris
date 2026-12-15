@@ -51,6 +51,11 @@ button[aria-pressed=true] { background: #7a2f2f; border-color: #a44; color: var(
 .select-pill { left: auto; right: 10px; padding: 3px 8px; }
 .select-pill select { background: none; border: none; color: inherit; font: inherit; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* The splash before the first call: the avatar fills the card; a call to action floats over its lower third, not
+   a sheet in front of it, so she is the first thing you actually see. */
+#intro { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding: 16px; background: linear-gradient(to top, rgba(11, 12, 15, .6), transparent 55%); }
+#intro button { width: auto; padding: 10px 24px; }
 body[data-call-state="listening"] { --state: var(--s-listening); }
 body[data-call-state="thinking"] { --state: var(--s-thinking); }
 body[data-call-state="speaking"] { --state: var(--s-speaking); }

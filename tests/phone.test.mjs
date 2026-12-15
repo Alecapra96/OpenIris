@@ -2,7 +2,8 @@
 // starts speaking before the whole reply has arrived, a fallback to a plain request when streaming is refused, and
 // the CORS-failure message. No real gateway, no GPU beyond the headless rendering the other browser tests here
 // already use. There is no demo mode in this example (a scripted/no-credentials call was deliberately left out): the
-// call button stays disabled until a base URL and a key are both typed in, so every test here is a "live" round
+// avatar shows first, alone, with "Start a call" the only way into the sign-in sheet (openSetup() below); the call
+// button there stays disabled until a base URL and a key are both typed in, so every test here is a "live" round
 // against the stand-in, at the two viewports this kit checks by hand.
 //
 //   node --test tests/phone.test.mjs
@@ -103,6 +104,32 @@ test.before(async () => { const env = await start(GL_ARGS); site = env.url; brow
 test.after(async () => { await teardown(); });
 async function openPhone(viewport) { return openPage(browser, `${site}examples/phone/?quality=tiny`, viewport); }
 
+/** The splash shows the avatar first, with nothing else: "Start a call" opens the sign-in sheet, where every other
+ * test here fills in a base URL and a key. */
+async function openSetup(page) {
+  await page.waitForFunction(() => !document.getElementById("opensetup").disabled, null, { timeout: 60000 });
+  await page.click("#opensetup");
+  await page.waitForFunction(() => document.getElementById("setup").hidden === false, null, { timeout: 5000 });
+}
+
+// ---------------------------------------------------------------- the splash, before anything is opened
+
+test("the avatar shows first, with nothing else; 'Start a call' opens the sign-in sheet, not straight to it", { timeout: 30000 }, async () => {
+  const page = await openPhone({ width: 1280, height: 800 });
+  try {
+    assert.equal(await page.isHidden("#setup"), true, "the sign-in sheet is not shown until asked for");
+    await page.waitForFunction(() => !document.getElementById("opensetup").disabled, null, { timeout: 60000 });
+    assert.equal(await page.textContent("#opensetup"), "Start a call");
+    assert.equal(await page.isHidden("#chrome"), true, "no transcript, type box or End call button before a call has ever started");
+    assert.equal(await page.evaluate(() => document.getElementById("canvas").getContext("webgl2") !== null), true, "the avatar's own canvas is already live");
+
+    await page.click("#opensetup");
+    await page.waitForFunction(() => document.getElementById("setup").hidden === false, null, { timeout: 5000 });
+    assert.equal(await page.isHidden("#intro"), true, "the splash's own button is gone once the sheet is open");
+    assert.equal(await page.isDisabled("#callbtn"), true, "the sheet opens empty: nothing is pre-filled to make it look like it already works");
+  } finally { await page.close(); }
+});
+
 // ---------------------------------------------------------------- a live round against the stand-in, at a desktop size
 
 test("a live round: the call button is gated on credentials, the key is sent as a bearer token and never logged, she starts speaking before the rest of the reply has streamed in, and a new line interrupts the old one", { timeout: 60000 }, async () => {
@@ -111,7 +138,7 @@ test("a live round: the call button is gated on credentials, the key is sent as 
   const seenConsole = [];
   page.on("console", m => seenConsole.push(m.text()));
   try {
-    await page.waitForFunction(() => document.getElementById("callbtn").textContent === "Start call", null, { timeout: 60000 });
+    await openSetup(page);
     assert.equal(await page.isDisabled("#callbtn"), true, "no base URL or key yet: nothing can start");
     await page.fill("#base-url", gateway.url);
     assert.equal(await page.isDisabled("#callbtn"), true, "a base URL alone is not enough");
@@ -166,7 +193,7 @@ test("the avatar picker switches the avatar in place, before and during a call, 
   const gateway = await startGateway({ reply: () => "Hello there, it's good to meet you." });
   const page = await openPhone({ width: 1280, height: 800 });
   try {
-    await page.waitForFunction(() => document.getElementById("callbtn").textContent === "Start call", null, { timeout: 60000 });
+    await openSetup(page);
     await page.fill("#base-url", gateway.url);
     await page.fill("#api-key", "s3cret-test-key");
     await page.evaluate(() => { window.__marker = "still-here"; });   // gone if the page ever actually navigates
@@ -212,6 +239,7 @@ test("ElevenLabs speaks the line herself once an API key and voice ID are both g
       const payload = JSON.stringify({ audio_base64: Buffer.from(samples.buffer).toString("base64"), alignment: { characters: chars, character_start_times_seconds: chars.map((_, i) => i * 0.04), character_end_times_seconds: chars.map((_, i) => (i + 1) * 0.04) } }) + "\n";
       await route.fulfill({ status: 200, contentType: "text/plain", body: payload });
     });
+    await openSetup(page);
     await page.fill("#base-url", gateway.url);
     await page.fill("#api-key", "a-key");
     await page.evaluate(() => { document.getElementById("eldetails").open = true; });
@@ -241,6 +269,7 @@ test("a bad ElevenLabs key falls back to the browser's voice, once, with a note,
   let elCalls = 0;
   try {
     await page.route("https://api.elevenlabs.io/**", async route => { elCalls++; await route.fulfill({ status: 401, body: "unauthorized" }); });
+    await openSetup(page);
     await page.fill("#base-url", gateway.url);
     await page.fill("#api-key", "a-key");
     await page.evaluate(() => { document.getElementById("eldetails").open = true; });
@@ -268,6 +297,7 @@ test("a failure shaped like a missing CORS header shows a plain message, not a c
     // test also controls cannot reproduce that. The nearest faithful stand-in is to make the page's own fetch to that
     // address reject outright, which is what askGateway() actually receives in either case (see the README).
     await page.route(`${gateway.url}/chat/completions`, route => route.abort("failed"));
+    await openSetup(page);
     await page.fill("#base-url", gateway.url);
     await page.fill("#api-key", "whatever-key");
     await page.waitForFunction(() => !document.getElementById("callbtn").disabled, null, { timeout: 60000 });
@@ -292,6 +322,7 @@ test("a server that refuses stream: true gets one plain, non-streamed request in
   const gateway = await startGateway({ rejectStreaming: true, reply: () => "Hello there, it's good to meet you." });
   const page = await openPhone({ width: 1280, height: 800 });
   try {
+    await openSetup(page);
     await page.fill("#base-url", gateway.url);
     await page.fill("#api-key", "a-key");
     await page.waitForFunction(() => !document.getElementById("callbtn").disabled, null, { timeout: 60000 });

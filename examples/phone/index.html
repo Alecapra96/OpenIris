@@ -12,7 +12,7 @@
 
   <div id="screens">
   <!-- ---- setup: a sign-in sheet over the call screen, filled in before the call starts ---- -->
-  <section id="setup" class="sheet">
+  <section id="setup" class="sheet" hidden>
     <p class="lede">
       Talk with an OpenIris avatar as a voice assistant, right from this page: no server of your own to run. Your
       microphone and your browser's own voice do the listening and the speaking; a text model reached straight from
@@ -77,30 +77,35 @@
         <span class="sr-only">Avatar</span>
         <select id="avatar-live"></select>
       </label>
+      <div id="intro">
+        <button id="opensetup" class="primary" disabled>Loading the avatar…</button>
+      </div>
     </div>
 
-    <div id="transcript" aria-live="polite" aria-label="The call so far"></div>
+    <div id="chrome" hidden>
+      <div id="transcript" aria-live="polite" aria-label="The call so far"></div>
 
-    <form id="type">
-      <input id="text" autocomplete="off" placeholder="Type to Iris…" aria-label="Type to Iris" disabled>
-      <button id="send" disabled>Send</button>
-      <button id="mic" type="button" disabled aria-pressed="false" title="Microphone">Mic</button>
-      <button id="stop" type="button" disabled title="Stop her talking">Stop</button>
-    </form>
-    <p class="note" id="micnote" hidden>
-      While the call is live the microphone listens continuously, the way a phone call does; this uses the
-      browser's own speech recognition, which in Chrome sends your audio to the browser vendor's servers. The
-      microphone closes itself while she is talking, so it cannot hear her from the speakers.
-      <label><input type="checkbox" id="headphones"> I'm on headphones: let me interrupt her by voice</label>
-    </p>
+      <form id="type">
+        <input id="text" autocomplete="off" placeholder="Type to Iris…" aria-label="Type to Iris" disabled>
+        <button id="send" disabled>Send</button>
+        <button id="mic" type="button" disabled aria-pressed="false" title="Microphone">Mic</button>
+        <button id="stop" type="button" disabled title="Stop her talking">Stop</button>
+      </form>
+      <p class="note" id="micnote" hidden>
+        While the call is live the microphone listens continuously, the way a phone call does; this uses the
+        browser's own speech recognition, which in Chrome sends your audio to the browser vendor's servers. The
+        microphone closes itself while she is talking, so it cannot hear her from the speakers.
+        <label><input type="checkbox" id="headphones"> I'm on headphones: let me interrupt her by voice</label>
+      </p>
 
-    <p id="corsnote" class="status error" hidden>
-      Could not reach that address from this page. A browser only calls another address when it answers with CORS
-      headers for this page's origin. A server you don't control may need its own CORS setting turned on; see its
-      own docs. A server of your own can simply allow this page's origin.
-    </p>
+      <p id="corsnote" class="status error" hidden>
+        Could not reach that address from this page. A browser only calls another address when it answers with CORS
+        headers for this page's origin. A server you don't control may need its own CORS setting turned on; see its
+        own docs. A server of your own can simply allow this page's origin.
+      </p>
 
-    <button id="endcall" class="primary">End call</button>
+      <button id="endcall" class="primary">End call</button>
+    </div>
   </section>
 
   <p class="note"><a href="README.md">How it works (README)</a> · <a href="https://github.com/mblakemore/OpenIris">OpenIris on GitHub</a></p>

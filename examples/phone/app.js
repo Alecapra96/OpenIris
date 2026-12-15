@@ -42,11 +42,14 @@ $("preset-own").onclick = () => usePreset(PRESETS.own);
 let stage = null, entries = new Map(), speakingId = null, messages = [], n = 0, avatarReady = false, loadingAvatar = false, firstLoad = true;
 const setupStatus = (text, kind = "") => { $("setup-status").textContent = text; $("setup-status").className = "status" + (kind ? " " + kind : ""); };
 
-/** The call can start only once the avatar has loaded and a base URL and a key have both been typed in. */
+/** The call can start only once the avatar has loaded and a base URL and a key have both been typed in. The
+ * splash's own button ("Start a call", opening the sign-in sheet) only needs the avatar, not credentials yet. */
 function refreshCallBtn() {
   const ready = avatarReady && $("base-url").value.trim() && $("api-key").value.trim();
   $("callbtn").disabled = !ready;
   if (avatarReady) $("callbtn").textContent = "Start call";
+  $("opensetup").disabled = !avatarReady;
+  $("opensetup").textContent = avatarReady ? "Start a call" : "Loading the avatar…";
 }
 for (const id of ["base-url", "api-key"]) $(id).addEventListener("input", refreshCallBtn);
 
@@ -119,7 +122,7 @@ async function loadAvatar(id) {
     setupStatus(message, "error");
     if (live) addNote(message);
     avatarReady = false; refreshCallBtn();
-    if (firstLoad) { loadingAvatar = false; throw error; }   // the very first load, with nothing at all to fall back to
+    if (firstLoad) { $("setup").hidden = false; loadingAvatar = false; throw error; }   // the splash has nothing to show if the avatar itself never loaded: fall back to the sheet, where the error lives
   }
   firstLoad = false;
   loadingAvatar = false;
@@ -205,11 +208,18 @@ async function converse(text) {
   }
 }
 
+// ---- the splash before the first call: the avatar, then a tap to open the sign-in sheet
+$("opensetup").onclick = () => {
+  if ($("opensetup").disabled) return;
+  $("intro").hidden = true;   // a one-time splash: once dismissed, "End call" below reopens the sheet directly
+  $("setup").hidden = false;
+};
+
 // ---- starting and ending the call
 $("callbtn").onclick = () => {
   if ($("callbtn").disabled) return;
   stage.unlock();                                            // inside the click: audio may start from now on
-  $("setup").hidden = true;
+  $("setup").hidden = true; $("chrome").hidden = false;
   live = true; elevenLabsBroken = false; updateState();
   for (const id of ["text", "send"]) $(id).disabled = false;
   if (!Recognition) { $("mic").disabled = true; $("mic").title = "This browser has no speech recognition"; } else $("mic").disabled = false;
@@ -222,7 +232,7 @@ $("endcall").onclick = () => {
   updateState();
   $("transcript").textContent = ""; entries = new Map(); messages = []; n = 0;
   $("corsnote").hidden = true;
-  $("setup").hidden = false;
+  $("chrome").hidden = true; $("setup").hidden = false;
 };
 $("type").onsubmit = e => {
   e.preventDefault();
