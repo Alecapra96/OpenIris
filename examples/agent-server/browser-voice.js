@@ -66,15 +66,20 @@ const MALE_VOICE_NAMES = ["david", "guy", "mark", "ryan", "christopher", "alex",
 export function voiceNameFor(gender, lang) {
   if (!hasBrowserVoice()) return null;
   const voices = synth().getVoices();
-  const pool = lang ? voices.filter(v => v.lang?.toLowerCase().startsWith(lang.slice(0, 2).toLowerCase())) : voices;
+  const low = String(lang || "").toLowerCase().replace("_", "-"), family = low.slice(0, 2);
+  const pool = lang ? voices.filter(v => v.lang?.toLowerCase().replace("_", "-").startsWith(family)) : voices;
   const hints = gender === "male" ? MALE_VOICE_NAMES : FEMALE_VOICE_NAMES;
-  // A cloud ("network") voice is almost always far more natural than a locally-installed one of the same name
-  // match (Chrome's Google voices, Edge's "Online (Natural)" ones): prefer any such voice over every hint before
-  // falling back to a local one, rather than picking whichever hint happens to come first in the list above.
-  for (const preferNetwork of [true, false]) {
-    for (const hint of hints) {
-      const v = pool.find(v => v.name.toLowerCase().includes(hint) && (!preferNetwork || v.localService === false));
-      if (v) return v.name;
+  const sameRegion = v => !low.includes("-") || v.lang?.toLowerCase().replace("_", "-") === low;
+  // Prefer, in order: the exact region, not just the language family (an installed "en-GB" voice answering an
+  // "en-US" page would sound British, which is correct for neither this list's intent nor most callers' actual
+  // language), and a cloud ("network") voice, since a cloud voice (Chrome's Google voices, Edge's "Online
+  // (Natural)" ones) is almost always far more natural than a locally-installed one of the same name match.
+  for (const preferRegion of [true, false]) {
+    for (const preferNetwork of [true, false]) {
+      for (const hint of hints) {
+        const v = pool.find(v => v.name.toLowerCase().includes(hint) && (!preferNetwork || v.localService === false) && (!preferRegion || sameRegion(v)));
+        if (v) return v.name;
+      }
     }
   }
   return null;
@@ -87,6 +92,26 @@ export function resolveVoiceFor(gender, lang) {
   if (now || !hasBrowserVoice() || synth().getVoices().length) return Promise.resolve(now);
   return new Promise(resolve => {
     let done = false; const finish = () => { if (done) return; done = true; resolve(voiceNameFor(gender, lang)); };
+    synth().addEventListener?.("voiceschanged", finish, { once: true });
+    setTimeout(finish, 500);
+  });
+}
+
+/** Every voice this browser actually has installed right now, as { name, lang, network } - for a page to offer its
+ * own voice picker instead of (or alongside) the gender/lang guess above, since a name-matching guess can only ever
+ * be a proxy for the real thing: this is the real list. `network` is true for a cloud voice (see voiceNameFor's own
+ * comment on why that is usually the better-sounding choice). [] if the browser has no voice list yet or none at
+ * all - see resolveVoices() below, which waits for it the same way resolveVoiceFor does. */
+export function listVoices() {
+  return hasBrowserVoice() ? synth().getVoices().map(v => ({ name: v.name, lang: v.lang, network: v.localService === false })) : [];
+}
+
+/** listVoices(), waiting once for the voice list if the browser has not loaded it yet. */
+export function resolveVoices() {
+  const now = listVoices();
+  if (now.length || !hasBrowserVoice()) return Promise.resolve(now);
+  return new Promise(resolve => {
+    let done = false; const finish = () => { if (done) return; done = true; resolve(listVoices()); };
     synth().addEventListener?.("voiceschanged", finish, { once: true });
     setTimeout(finish, 500);
   });

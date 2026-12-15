@@ -50,6 +50,15 @@ offered on this endpoint the way it is on the Messages API, so nothing extra is 
 sent only to the base URL you typed, held in this tab's memory, and never logged, written down, or sent anywhere
 else.
 
+**The browser's own password manager, not this page, may remember the key.** A `type="password"` field is exactly
+what Chrome's save-password prompt looks for, with or without a `<form>` around it; the base-URL field (plain text)
+is never offered this way, which is why reopening the page can show a key still filled in with no address to go
+with it. `autocomplete="new-password"` on the key fields (here and on ElevenLabs') tells the browser this is not an
+existing login to offer back, same as a "choose a new password" field elsewhere would - it stops the autofill
+suggestion, though a browser can still ask to save a key you type and submit, independent of anything this page
+does. If Chrome ever offers to save one of these, decline it (chrome://settings/passwords afterwards removes one
+already saved).
+
 **CORS.** A browser only calls another address when that address answers with CORS headers for this page's origin.
 Some gateways don't expect a browser page as their caller; other servers vary. A direct call that fails this way
 looks, from the page, exactly like a wrong address or no network at all: `fetch()` gives the same opaque rejection
@@ -58,17 +67,24 @@ setting turned on; see its docs. A server of your own can simply allow the page'
 
 ## Her voice
 
-By default she speaks with the browser's own voice (Web Speech API), picked to match the avatar's gender by the
-installed voice's own name (`../agent-server/browser-voice.js`'s `voiceNameFor`), preferring a cloud ("network")
-voice over a local one when both match — a cloud voice (Chrome's Google voices, Edge's "Online (Natural)" ones) is
-almost always far more natural than an offline one of the same name.
+By default she speaks with the browser's own voice (Web Speech API), picked to match the avatar's gender and, now,
+the exact region of your browser's own language (`en-US` rather than just "English") by the installed voice's own
+name (`../agent-server/browser-voice.js`'s `voiceNameFor`), preferring a cloud ("network") voice over a local one
+when both match — a cloud voice (Chrome's Google voices, Edge's "Online (Natural)" ones) is almost always far more
+natural than an offline one of the same name. That guess is only ever a proxy for the real thing: a **Her voice**
+dropdown on the sign-in sheet lists every voice your own browser actually has installed (via the same file's
+`resolveVoices()`), defaulting to "Automatic" (the guess above), so you can just pick the one you want directly.
+Picking one reloads the avatar with it, live or not.
 
 **ElevenLabs**, under "Speak with ElevenLabs instead of the browser's voice" on the sign-in sheet, is optional and
 off by default. Give an API key and a voice ID and every line is sent to ElevenLabs' "stream with timestamps" route
 before it is queued, so the avatar speaks real ElevenLabs audio with real per-character timing instead of an
 estimate (`elevenlabs.js`, the same route `../agent-server/tts.mjs`'s `elevenlabsEngine()` uses server-side,
 reimplemented here without Node's `Buffer`). A failure (a bad key, a network problem) falls back to the browser's
-voice for the rest of that call, once, with a note, rather than retrying ElevenLabs every sentence.
+voice for the rest of that call, once, with a note, rather than retrying ElevenLabs every sentence. Rather than
+requiring you to already know (and paste in) a raw voice ID, **Find my voices** next to the voice-ID field calls
+ElevenLabs' own `GET /v2/voices` with the key just typed in and offers the account's own voices, by name, as
+suggestions on that same field.
 
 **The key, here specifically, is a real tradeoff, not just this kit's usual "typed in, held in this tab's memory
 only" one.** ElevenLabs' own guidance is that a key given to a browser should be treated as already compromised —
@@ -133,10 +149,15 @@ node --test tests/phone.test.mjs      # from the repository root
 - **Switching avatars**, both before a call (the sheet's own picker) and during one (the call screen's picker):
   neither reloads the page or loses an already-typed base URL and key; a mid-call switch interrupts whatever she
   was saying and keeps the same transcript and conversation going as the new avatar once it has loaded.
+- **The voice picker**: `voiceNameFor`'s own unit tests cover the exact-region preference (an installed `en-GB`
+  voice no longer answers an `en-US` request when an `en-US` one is also installed) and `listVoices`/
+  `resolveVoices`; the page's own **Her voice** dropdown lists whatever the browser reports (nothing, in headless
+  Chromium — see "Not tested" below) plus the "Automatic" default.
 - **ElevenLabs**, against a stand-in reached by intercepting the page's own request to `api.elevenlabs.io` (Playwright
   route interception, not a real account): the key is sent as the `xi-api-key` header, never as part of the URL and
   never logged; the clean, tag-free line is what is sent, not the raw tagged reply; a bad key falls back to the
-  browser's voice once, with a note, and the call keeps going rather than stalling.
+  browser's voice once, with a note, and the call keeps going rather than stalling; **Find my voices** lists an
+  account's voices by name as suggestions on the voice-ID field.
 - **The CORS-failure message**: the stand-in's connection is made to fail the way a cross-origin refusal would (the
   page's own `fetch` made to reject), and the page shows the message, not a crash. A real CORS refusal cannot be
   faithfully reproduced by a server this test also controls — a browser blocks the response before the page's code

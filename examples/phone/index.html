@@ -28,7 +28,7 @@
         <button type="button" id="preset-own" class="chip">Your own server</button>
       </div>
       <label class="field">API key or token
-        <input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="Sent as Authorization: Bearer …">
+        <input id="api-key" type="password" autocomplete="new-password" spellcheck="false" placeholder="Sent as Authorization: Bearer …">
       </label>
     </div>
     <div class="row">
@@ -39,6 +39,9 @@
         <select id="avatar"></select>
       </label>
     </div>
+    <label class="field">Her voice (this browser's own)
+      <select id="voice-select"><option value="">Automatic</option></select>
+    </label>
     <details>
       <summary>Her instructions (a system prompt)</summary>
       <textarea id="persona" spellcheck="false"></textarea>
@@ -46,11 +49,18 @@
     <details id="eldetails">
       <summary>Speak with ElevenLabs instead of the browser's voice (optional)</summary>
       <label class="field">ElevenLabs API key
-        <input id="el-key" type="password" autocomplete="off" spellcheck="false" placeholder="xi-api-key">
+        <input id="el-key" type="password" autocomplete="new-password" spellcheck="false" placeholder="xi-api-key">
       </label>
-      <label class="field">ElevenLabs voice ID
-        <input id="el-voice" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. 21m00Tcm4TlvDq8ikWAM">
-      </label>
+      <div class="row">
+        <label class="field">ElevenLabs voice ID
+          <input id="el-voice" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. 21m00Tcm4TlvDq8ikWAM" list="el-voice-list">
+          <datalist id="el-voice-list"></datalist>
+        </label>
+        <label class="field">&nbsp;
+          <button type="button" id="el-fetch-voices" class="chip">Find my voices</button>
+        </label>
+      </div>
+      <p id="el-voice-status" class="status" role="status"></p>
       <p class="note">
         ElevenLabs' own guidance is that an API key given to a browser should be treated as already compromised:
         the key belongs on a server you control, not typed into a page. This page has none, so if you use this,
@@ -66,6 +76,7 @@
     <button id="callbtn" class="primary" disabled>Loading the avatar…</button>
     <p class="note">Enter a base URL and a key above, then press Start call, to begin.</p>
     <p id="setup-status" class="status" role="status"></p>
+    <p class="note"><a href="README.md">How it works (README)</a> · <a href="https://github.com/mblakemore/OpenIris">OpenIris on GitHub</a></p>
   </section>
 
   <!-- ---- the call: the avatar, a state pill, the transcript, and the controls ---- -->

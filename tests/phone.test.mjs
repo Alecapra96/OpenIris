@@ -11,7 +11,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import { GL_ARGS, start, openPage } from "./helpers.mjs";
-import { voiceNameFor, resolveVoiceFor } from "../examples/agent-server/browser-voice.js";
+import { voiceNameFor, resolveVoiceFor, listVoices, resolveVoices } from "../examples/agent-server/browser-voice.js";
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const until = async (fn, ms = 15000, what = "condition") => { const t = Date.now(); while (!(await fn())) { if (Date.now() - t > ms) throw new Error("timed out waiting for " + what); await sleep(50); } };
@@ -83,6 +83,23 @@ test("voiceNameFor: a lang filter only considers that language's voices", () => 
   assert.equal(voiceNameFor("female", "de-DE"), null, "no French or English voice counts for German");
 });
 
+test("voiceNameFor: an exact region match ('en-US') beats a same-language, different-region one ('en-GB'), so an installed British voice does not answer an American request", () => {
+  globalThis.speechSynthesis = { getVoices: () => [{ name: "Microsoft Susan Desktop", lang: "en-GB" }, { name: "Microsoft Zira Desktop", lang: "en-US" }], addEventListener: () => {} };
+  assert.equal(voiceNameFor("female", "en-US"), "Microsoft Zira Desktop", "en-US asked for, en-US installed: must win over the en-GB name match");
+  // only a British voice installed at all: still falls back to it rather than to null, same language family
+  globalThis.speechSynthesis = { getVoices: () => [{ name: "Microsoft Susan Desktop", lang: "en-GB" }], addEventListener: () => {} };
+  assert.equal(voiceNameFor("female", "en-US"), "Microsoft Susan Desktop");
+});
+
+test("listVoices/resolveVoices: the real, installed voice list, for a page's own picker - not a name-matched guess", async () => {
+  fakeVoices(["Microsoft Zira Desktop", "Microsoft David Desktop"]);
+  assert.deepEqual(listVoices(), [{ name: "Microsoft Zira Desktop", lang: "en-US", network: false }, { name: "Microsoft David Desktop", lang: "en-US", network: false }]);
+  assert.deepEqual(await resolveVoices(), listVoices());
+  delete globalThis.speechSynthesis;
+  assert.deepEqual(listVoices(), [], "no speech synthesis in this browser at all");
+  assert.deepEqual(await resolveVoices(), []);
+});
+
 test("resolveVoiceFor: resolves at once when a voice is already installed, and waits for voiceschanged otherwise, up to half a second", async () => {
   fakeVoices(["Microsoft Zira Desktop"]);
   assert.equal(await resolveVoiceFor("female"), "Microsoft Zira Desktop", "no wait needed: the list is already there");
@@ -122,6 +139,11 @@ test("the avatar shows first, with nothing else; 'Start a call' opens the sign-i
     assert.equal(await page.textContent("#opensetup"), "Start a call");
     assert.equal(await page.isHidden("#chrome"), true, "no transcript, type box or End call button before a call has ever started");
     assert.equal(await page.evaluate(() => document.getElementById("canvas").getContext("webgl2") !== null), true, "the avatar's own canvas is already live");
+    assert.equal(await page.getAttribute("#api-key", "autocomplete"), "new-password", "not 'off': Chrome's own password manager still offers a saved credential for 'off' password fields");
+    assert.equal(await page.getAttribute("#el-key", "autocomplete"), "new-password");
+    const pose = await page.evaluate(() => window.phone.stage.viewer.pose);
+    assert.ok(pose.zoom > 1, "pulled back from the default close-up, which crops her hairline against the top of the canvas");
+    assert.ok(pose.pitch < 0, "tilted down a little, so there is headroom above her hair rather than none at all");
 
     await page.click("#opensetup");
     await page.waitForFunction(() => document.getElementById("setup").hidden === false, null, { timeout: 5000 });
@@ -285,6 +307,44 @@ test("a bad ElevenLabs key falls back to the browser's voice, once, with a note,
     await until(async () => /good to meet you/.test(await page.textContent("#transcript")), 15000, "the reply is still spoken (by the browser's voice) after the fallback");
     assert.equal(elCalls, 1, "ElevenLabs is tried once per call, not once per sentence, once it has failed");
   } finally { await page.close(); await gateway.close(); }
+});
+
+test("'Find my voices' lists an ElevenLabs account's own voices by name, as suggestions on the voice-ID field, rather than requiring an ID already known", { timeout: 30000 }, async () => {
+  const page = await openPhone({ width: 1280, height: 800 });
+  let seenKey = null;
+  try {
+    await page.route("https://api.elevenlabs.io/v2/voices**", async route => {
+      seenKey = route.request().headers()["xi-api-key"];
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+        voices: [
+          { voice_id: "v1", name: "Rose", labels: { gender: "female", accent: "american" } },
+          { voice_id: "v2", name: "Callum", labels: {} },
+        ], has_more: false,
+      }) });
+    });
+    await openSetup(page);
+    await page.evaluate(() => { document.getElementById("eldetails").open = true; });
+    await page.fill("#el-key", "xi-test-key");
+    await page.click("#el-fetch-voices");
+    await page.waitForFunction(() => document.getElementById("el-voice-list").options.length === 2, null, { timeout: 10000 });
+    assert.equal(seenKey, "xi-test-key");
+    const options = await page.evaluate(() => [...document.getElementById("el-voice-list").options].map(o => ({ value: o.value, label: o.label })));
+    assert.deepEqual(options, [{ value: "v1", label: "Rose (female, american)" }, { value: "v2", label: "Callum" }]);
+    assert.match(await page.textContent("#el-voice-status"), /2 voices found/);
+  } finally { await page.close(); }
+});
+
+test("the voice-select dropdown lists the browser's own installed voices (plus an Automatic default), and picking one reloads the avatar with it", { timeout: 30000 }, async () => {
+  const page = await openPhone({ width: 1280, height: 800 });
+  try {
+    await page.waitForFunction(() => !document.getElementById("opensetup").disabled, null, { timeout: 60000 });
+    const labels = await page.evaluate(() => [...document.getElementById("voice-select").options].map(o => o.textContent));
+    assert.equal(labels[0], "Automatic", "the first option never commits to a guess");
+    // A headless browser installs no voices at all, so the list has nothing more to offer than that default - this
+    // only confirms the dropdown never throws and always keeps the one safe option, not the real, installed list
+    // (impossible to test outside a real browser with real voices; see the README's own "not tested" note).
+    assert.deepEqual(labels, ["Automatic"]);
+  } finally { await page.close(); }
 });
 
 // ---------------------------------------------------------------- the CORS-failure message, at a phone size

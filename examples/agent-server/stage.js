@@ -13,11 +13,15 @@ import { estimateTimings, silentWavUrl, speakWithBrowser, unlockBrowserVoice } f
 export const AVATARS = ["iris", "sofia", "marcus", "nova", "nami"];
 export const QUALITIES = ["full", "small", "tiny"];
 
-export async function createStage({ canvas, audio, avatar = "iris", quality = "small", background = "#14151a", voiceName, onProgress, onCaption = () => {}, onStart = () => {}, onEnd = () => {}, onIdle = () => {} }) {
+export async function createStage({ canvas, audio, avatar = "iris", quality = "small", background = "#14151a", voiceName, pose, onProgress, onCaption = () => {}, onStart = () => {}, onEnd = () => {}, onIdle = () => {} }) {
   if (!AVATARS.includes(avatar)) avatar = AVATARS[0];
   if (!QUALITIES.includes(quality)) quality = "small";
   const viewer = await OpenAvatarViewer.create(canvas, { modelUrl: `../../avatars/${avatar}/${quality}.bin`, background, pointer: true, on: { progress: onProgress } });
   await OpenAvatarViewer.loadLexicon();                           // optional pronouncing dictionary: better lip shapes
+  // The default camera frames a close talking-head shot (her hairline runs off the top of the canvas); a page with
+  // more room to show her in can pull back and down instead, with { zoom, pitch } (see openavatar-viewer.js's own
+  // setPose - zoom > 1 pulls the camera back, pitch < 0 tilts it down, both clamped to the rig's own limits).
+  if (pose) viewer.setPose(pose);
   // An agent often works longer than the behaviour module's 9 s of "thinking": keep her thinking until the page says otherwise.
   const behaviour = createBehaviour(viewer, { persona: { seed: AVATARS.indexOf(avatar) + 1 }, config: { thinkTimeoutS: 120 } });
   behaviour.setDirector(true);                                    // idle life: glances, posture shifts

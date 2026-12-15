@@ -62,3 +62,28 @@ export async function speakWithElevenLabs(text, { apiKey, voiceId, model = "elev
   const samples = new Int16Array(pcmBytes.buffer, pcmBytes.byteOffset, pcmBytes.byteLength >> 1);
   return { wav: wavFromPcm(samples, RATE), timings: timings.length ? timings : null };
 }
+
+/**
+ * The voices this ElevenLabs account can use, as [{ id, name, label }], so a person can pick one by name instead
+ * of already knowing (and pasting in) a raw voice ID. `label` adds the voice's own gender/accent labels, when it
+ * has them, for telling same-sounding names apart. Only the first page (up to 100) is fetched: plenty for picking
+ * one by hand, and no pagination UI to build.
+ */
+export async function listElevenLabsVoices({ apiKey, fetch: f = fetch, signal } = {}) {
+  if (!apiKey) throw new Error("ElevenLabs needs an API key to list your voices");
+  let res;
+  try {
+    res = await f("https://api.elevenlabs.io/v2/voices?page_size=100&include_total_count=false", {
+      headers: { "xi-api-key": apiKey }, signal,
+    });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw Object.assign(new Error("Could not reach ElevenLabs from this page (a network or CORS failure)."), { cors: true });
+  }
+  if (!res.ok) throw new Error(`ElevenLabs answered ${res.status}${res.status === 401 ? " (check the API key)" : ""}`);
+  const { voices } = await res.json();
+  return (voices || []).map(v => {
+    const bits = [v.labels?.gender, v.labels?.accent].filter(Boolean);
+    return { id: v.voice_id, name: v.name, label: bits.length ? `${v.name} (${bits.join(", ")})` : v.name };
+  });
+}

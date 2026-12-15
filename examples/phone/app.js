@@ -4,10 +4,10 @@
 // page, on any OpenAI-compatible address: the UCSB AI Commons gateway, Hugging Face's router, or your own server
 // (gateway.js). A base URL and a key are required before a call can start; nothing is played or guessed without them.
 import { createStage, AVATARS } from "../agent-server/stage.js";
-import { resolveVoiceFor } from "../agent-server/browser-voice.js";
+import { resolveVoiceFor, resolveVoices } from "../agent-server/browser-voice.js";
 import { askGateway, streamReply, systemPrompt, IRIS_PERSONA, DEFAULT_MODEL, PRESETS, forAvatar, forTranscript } from "./gateway.js";
 import { capHistory } from "../voice-to-voice/adapters/brain.js";
-import { speakWithElevenLabs } from "./elevenlabs.js";
+import { speakWithElevenLabs, listElevenLabsVoices } from "./elevenlabs.js";
 
 const $ = id => document.getElementById(id);
 const query = new URLSearchParams(location.search);
@@ -37,6 +37,15 @@ function usePreset(preset) {
 $("preset-aicommons").onclick = () => usePreset(PRESETS.aicommons);
 $("preset-hf").onclick = () => usePreset(PRESETS.huggingface);
 $("preset-own").onclick = () => usePreset(PRESETS.own);
+
+// ---- her voice (the browser's own): a guess by gender/language, picked from this browser's real, installed
+// voices rather than left as a guess, by listing them for a person to choose from directly.
+let voiceOverride = query.get("voice") || "";
+resolveVoices().then(voices => {
+  for (const v of voices) $("voice-select").add(new Option(v.name + (v.network ? " (network)" : ""), v.name));
+  if (voiceOverride && [...$("voice-select").options].some(o => o.value === voiceOverride)) $("voice-select").value = voiceOverride;
+});
+$("voice-select").onchange = () => { voiceOverride = $("voice-select").value; loadAvatar(avatar); };
 
 // ---- the avatar loads while the sheet is up, so it is ready to show the moment the call starts
 let stage = null, entries = new Map(), speakingId = null, messages = [], n = 0, avatarReady = false, loadingAvatar = false, firstLoad = true;
@@ -106,9 +115,10 @@ async function loadAvatar(id) {
   stage?.destroy(); stage = null;
   avatarReady = false; refreshCallBtn();
   try {
-    const voiceName = query.get("voice") || await resolveVoiceFor(GENDER[id] || "female", navigator.language);
+    const voiceName = voiceOverride || await resolveVoiceFor(GENDER[id] || "female", navigator.language);
     stage = await createStage({
       canvas: freshCanvas(), audio: $("voice"), avatar: id, quality: query.get("quality") || "small", voiceName,
+      pose: { zoom: 1.15, pitch: -0.3 },   // the default close talking-head shot crops her hairline against the top of the canvas; pulled back and tilted down a little so her whole head shows, with room above it
       onProgress: f => setupStatus(`Loading ${Math.round(f * 100)}%…`),
       onCaption: () => {},   // a turn can hold several queued sentences sharing one transcript line (see speak()); each one's own text is already shown the moment it is queued, so nothing more to add as it plays
       onStart: item => { speakingId = item.id; updateState(); setEars(); $("stop").disabled = false; },
@@ -136,6 +146,23 @@ window.phone = { get stage() { return stage; }, get messages() { return messages
 // ---- the text model, for one turn of the person's
 let turnAbort = null, elevenLabsBroken = false;   // elevenLabsBroken resets each call: see $("callbtn").onclick below
 const elevenLabsConfigured = () => $("el-key").value.trim() && $("el-voice").value.trim();
+
+/** Lists this ElevenLabs account's own voices, so a voice can be picked by name rather than by already knowing its
+ * raw ID: offered as suggestions on the voice-ID field (a <datalist>), which still takes a pasted-in ID directly. */
+$("el-fetch-voices").onclick = async () => {
+  const apiKey = $("el-key").value.trim();
+  const status = $("el-voice-status");
+  if (!apiKey) { status.textContent = "Type an API key first."; status.className = "status error"; return; }
+  status.textContent = "Looking up your voices…"; status.className = "status";
+  try {
+    const voices = await listElevenLabsVoices({ apiKey });
+    $("el-voice-list").replaceChildren(...voices.map(v => { const o = document.createElement("option"); o.value = v.id; o.label = v.label; return o; }));
+    status.textContent = voices.length ? `${voices.length} voice${voices.length === 1 ? "" : "s"} found - pick one from the voice-ID field.` : "That account has no voices.";
+    status.className = "status";
+  } catch (error) {
+    status.textContent = error.message; status.className = "status error";
+  }
+};
 
 /** Queues one sentence of a reply to be spoken. The first sentence of a turn opens a new transcript line ("…" until
  * it arrives); every later sentence in the same turn is appended to that same line, so one line holds the whole
