@@ -34,13 +34,15 @@ const PRESETS = {
 function applyPreset(id) {
   const p = PRESETS[id] || PRESETS.own;
   $("brain-url").placeholder = p.url; $("brain-model").placeholder = p.model; $("brain-key-label").textContent = p.key;
+  // the gateway's model is fixed, not a choice the person makes: fill it in rather than just hint at it, unless
+  // something (the address bar, typing) already put a value there
+  if (id === "aicommons" && !$("brain-model").value) $("brain-model").value = p.model;
 }
+$("brain-url").value = query.get("brain") || "";
+$("brain-model").value = query.get("brainmodel") || "";
 $("brain-preset").value = PRESETS[query.get("preset")] ? query.get("preset") : "own";
 applyPreset($("brain-preset").value);
 $("brain-preset").onchange = () => applyPreset($("brain-preset").value);
-
-$("brain-url").value = query.get("brain") || "";
-$("brain-model").value = query.get("brainmodel") || "";
 $("instructions").value = `You are ${name}, a friendly voice assistant. You are warm and brief.`;
 
 let epoch = 0, live = false, n = 0, playing = null, lastCaption = "", lineAt = null, agentListening = false, sawThinking = false;

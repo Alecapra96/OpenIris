@@ -62,7 +62,6 @@ Each folder has its own README with the steps and what was tested.
 | [`examples/reflex/`](examples/reflex/) | [live](https://mblakemore.github.io/OpenIris/examples/reflex/) | **A fast front for a slow agent.** A small text model answers small talk within about a second and hands everything else to your agent with a holding line. Works with the agent server. |
 | [`examples/in-browser/`](examples/in-browser/) | [live](https://mblakemore.github.io/OpenIris/examples/in-browser/) | **The speech model in the tab.** LFM2.5-Audio runs in the browser on WebGPU: audio in, audio out, no server. The weights download on your click. |
 | [`examples/mouth-drivers/`](examples/mouth-drivers/) | [live](https://mblakemore.github.io/OpenIris/examples/mouth-drivers/) | **Three ways to move the mouth.** True timings, shapes estimated from the audio, and loudness alone, side by side on one clip with the numbers. |
-| [`examples/ai-commons/`](examples/ai-commons/) |  | **Claude on the UCSB AI Commons gateway** as the text model for the pages above: a small local proxy. agent.py and Claude Code connect to the gateway directly. |
 
 ## What is in the repository
 

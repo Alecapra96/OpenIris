@@ -16,9 +16,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const until = async (fn, ms = 15000, what = "condition") => { const t = Date.now(); while (!(await fn())) { if (Date.now() - t > ms) throw new Error("timed out waiting for " + what); await sleep(50); } };
 
 /**
- * A stand-in for a text model's OpenAI-compatible endpoint, reachable from a browser (unlike
- * examples/ai-commons/proxy.mjs's own stand-in, this one answers CORS preflights itself: the page calls it
- * directly, the way it would call a real gateway, Hugging Face's router, or a server of your own). A streamed
+ * A stand-in for a text model's OpenAI-compatible endpoint, reachable from a browser (this one answers CORS
+ * preflights itself: the page calls it directly, the way it would call a real gateway, Hugging Face's router, or
+ * a server of your own). A streamed
  * request (`stream: true`, what the page asks for) is answered as SSE, one sentence at a time, each held back by
  * `delayMs`, so a test can see the avatar start speaking before the rest of the reply has arrived; a non-streamed
  * request gets one plain JSON reply after one `delayMs` wait.
@@ -180,8 +180,8 @@ test("a failure shaped like a missing CORS header shows a plain message, not a c
     await page.fill("#text", "Hello?");
     await page.press("#text", "Enter");
     await until(async () => !(await page.isHidden("#corsnote")), 10000, "the CORS note");
-    assert.match(await page.textContent("#corsnote"), /examples\/ai-commons\/proxy\.mjs/);
-    assert.match(await page.textContent("#corsnote"), /127\.0\.0\.1:8770/);
+    assert.match(await page.textContent("#corsnote"), /CORS\s+headers/);
+    assert.match(await page.textContent("#corsnote"), /this page's origin/);
     assert.equal(gateway.state.requests.length, 0, "the stand-in was never actually reached");
     // the browser itself logs the aborted request to the console, the way it would a real CORS block's own failed fetch
     assert.deepEqual(page.errors.filter(e => !/net::ERR_FAILED/.test(e)), []);

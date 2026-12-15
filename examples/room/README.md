@@ -37,7 +37,7 @@ started the same way.
 ### The connection screen
 
 Under "Connect the models" are two groups of fields, the same generic OpenAI-compatible connection used elsewhere in
-the kit (see [`ai-commons`](../ai-commons/README.md) and `voice-to-voice`'s `adapters/brain.js`):
+the kit (see `voice-to-voice`'s `adapters/brain.js`):
 
 - **Text model (the "brain")**: a Base URL, an optional model name, and an optional API key/token (sent as
   `Authorization: Bearer <token>`).
@@ -47,8 +47,8 @@ An "Example to fill in" dropdown offers three starting points as placeholders, n
 one only changes the hint text and the greyed-out example in each field, never a value you have already typed:
 
 - **UCSB AI Commons** — a base URL shaped like `https://<stage>.execute-api.us-west-2.amazonaws.com/v1`, reached
-  either directly or through the kit's own proxy (`examples/ai-commons/`), which is what `/brain` on this page's own
-  server passes on when it is started with `--proxy`.
+  either directly, or through `/brain` on this page's own server when it is started with `--proxy` pointed at one
+  of your own.
 - **Hugging Face** — `https://router.huggingface.co/v1`, with a Hugging Face access token as the bearer token and a
   model name shaped like `<provider>/<model>`.
 - **Your own server** — any `https://` address you run yourself, for example over Tailscale, with whatever token and

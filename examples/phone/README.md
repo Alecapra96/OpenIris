@@ -18,8 +18,7 @@ installed voice.** See [Tests](#tests) and [Known limits](#known-limits).
 
 1. Open <http://127.0.0.1:8787/examples/phone/> (`npm run serve`).
 2. Fill in a base URL and a key. Three presets under the base-URL field fill in a starting address:
-   - **UCSB AI Commons** — see [`../ai-commons/README.md`](../ai-commons/README.md) for where to get a key; the
-     base URL looks like `https://<stage>.execute-api.us-west-2.amazonaws.com/v1`.
+   - **UCSB AI Commons** — the base URL looks like `https://<stage>.execute-api.us-west-2.amazonaws.com/v1`.
    - **Hugging Face** — `https://router.huggingface.co/v1`, a Hugging Face access token as the key, and a model
      name like `<provider>/<model>` in the Model field.
    - **Your own server** — any `https://` address you run yourself (for example, reachable over Tailscale).
@@ -36,10 +35,9 @@ Address options, all optional: `avatar=iris|sofia|marcus|nova|nami`, `quality=fu
 
 ## The text model, straight from the page
 
-The page calls the address you gave it directly with `fetch`, exactly as
-[`../ai-commons/proxy.mjs`](../ai-commons/proxy.mjs)'s own comment describes the AI Commons gateway's shape (one of
-the three presets, not the only address this page accepts): `POST <base>/v1/chat/completions`, header
-`Authorization: Bearer <key>`. The reply is asked for with `stream: true` and spoken one sentence at a time, as the
+The page calls the address you gave it directly with `fetch`: `POST <base>/v1/chat/completions`, header
+`Authorization: Bearer <key>` (one of the three presets, not the only address this page accepts). The reply is
+asked for with `stream: true` and spoken one sentence at a time, as the
 model writes it — the avatar starts talking well before the rest of the reply has arrived, the same streaming
 sentence splitter the voice-to-voice example uses for its own text model. If a server refuses `stream: true` (a 400,
 for instance), the page tries once more as a single plain request instead of giving up; "thinking off" is not
@@ -48,20 +46,10 @@ sent only to the base URL you typed, held in this tab's memory, and never logged
 else.
 
 **CORS.** A browser only calls another address when that address answers with CORS headers for this page's origin.
-The AI Commons gateway does not expect a browser page as its caller; other servers vary. A direct call that fails
-this way looks, from the page, exactly like a wrong address or no network at all: `fetch()` gives the same opaque
-rejection for all three, so the page cannot tell them apart and says so. If you are using the AI Commons gateway and
-the call fails, the message points at the fix: run [`../ai-commons/proxy.mjs`](../ai-commons/proxy.mjs) on your own
-machine —
-
-```bash
-AICOMMONS_BASE_URL="https://<stage>.execute-api.us-west-2.amazonaws.com/v1" AICOMMONS_API_KEY="<key>" \
-  node examples/ai-commons/proxy.mjs
-```
-
-— and put `http://127.0.0.1:8770/v1` in the base-URL field instead of the gateway's own address, then call again.
-The proxy adds the key and allows the browser to call it; your key then never reaches the page's network tab at
-all. A server of your own, or Hugging Face's router, may need its own CORS setting turned on instead; see its docs.
+Some gateways don't expect a browser page as their caller; other servers vary. A direct call that fails this way
+looks, from the page, exactly like a wrong address or no network at all: `fetch()` gives the same opaque rejection
+for all three, so the page cannot tell them apart and says so. A server you don't control may need its own CORS
+setting turned on; see its docs. A server of your own can simply allow the page's origin.
 
 ## What it reuses
 

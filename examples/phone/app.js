@@ -26,7 +26,12 @@ $("persona").value = IRIS_PERSONA;
 function usePreset(preset) {
   $("base-url").value = preset.url;
   $("base-url").focus(); $("base-url").select();
-  if (preset.model) $("model").placeholder = preset.model;
+  if (preset.model) {
+    $("model").placeholder = preset.model;
+    // the UCSB AI Commons gateway's model is fixed, not a choice the person makes: fill it in rather than just
+    // hint at it, unless something (typing) already put a value there
+    if (preset === PRESETS.aicommons && !$("model").value) $("model").value = preset.model;
+  }
   refreshCallBtn();
 }
 $("preset-aicommons").onclick = () => usePreset(PRESETS.aicommons);

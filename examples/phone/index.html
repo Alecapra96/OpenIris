@@ -45,8 +45,7 @@
     </details>
     <p class="note">
       The key is sent only to the base URL above, as <code>Authorization: Bearer …</code>, held in this tab's
-      memory, and never logged or written down. See <a href="../ai-commons/README.md">../ai-commons/README.md</a>
-      for one way to get a key.
+      memory, and never logged or written down.
     </p>
     <button id="callbtn" class="primary" disabled>Loading the avatar…</button>
     <p class="note">Enter a base URL and a key above, then press Start call, to begin.</p>
@@ -77,10 +76,8 @@
 
     <p id="corsnote" class="status error" hidden>
       Could not reach that address from this page. A browser only calls another address when it answers with CORS
-      headers for this page's origin. If you are using the AI Commons gateway, run
-      <a href="../ai-commons/README.md"><code>examples/ai-commons/proxy.mjs</code></a> on your own machine and put
-      <code>http://127.0.0.1:8770/v1</code> in the base-URL field instead. Another server may need its own CORS
-      setting turned on; see its own docs.
+      headers for this page's origin. A server you don't control may need its own CORS setting turned on; see its
+      own docs. A server of your own can simply allow this page's origin.
     </p>
 
     <button id="endcall" class="primary">End call</button>

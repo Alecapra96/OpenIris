@@ -1,7 +1,7 @@
 // Talking to a text model's OpenAI-compatible chat endpoint, straight from the browser: this page has no server of
-// its own. One mechanism serves three kinds of address: the UCSB AI Commons gateway (see ../ai-commons/README.md
-// for its shape, POST <base>/v1/chat/completions, GET <base>/v1/models, Authorization: Bearer <key>, and why a local
-// proxy is sometimes the only way to reach it), Hugging Face's router, or any https server of your own.
+// its own. One mechanism serves three kinds of address: the UCSB AI Commons gateway (POST
+// <base>/v1/chat/completions, GET <base>/v1/models, Authorization: Bearer <key>), Hugging Face's router, or any
+// https server of your own.
 import { brainApi, canonTags, tidySpoken, createSentences, streamChat } from "../voice-to-voice/adapters/brain.js";
 
 export const DEFAULT_MODEL = "claude-v5.5-sonnet";
@@ -26,9 +26,8 @@ export const FACE_HINT = "You have a face. A reply may carry one expression tag,
 
 /** Shown when the direct call fails the way a missing CORS header would (see the README's caveat). */
 export const CORS_HELP = "Could not reach that address from this page. A browser only calls another address when it " +
-  "answers with CORS headers for this page's origin. If you are using the AI Commons gateway, start " +
-  "examples/ai-commons/proxy.mjs on your own machine and put http://127.0.0.1:8770/v1 in the base-URL field instead. " +
-  "Another server may need a setting of its own turned on for this; see its own documentation.";
+  "answers with CORS headers for this page's origin. A server you don't control may need a setting of its own " +
+  "turned on for this; see its own documentation. A server of your own can simply allow this page's origin.";
 
 /** The system prompt actually sent: the editable persona box, plus the fixed face hint. */
 export function systemPrompt(persona) {

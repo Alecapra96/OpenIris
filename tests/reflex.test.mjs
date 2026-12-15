@@ -320,12 +320,15 @@ test("without an agent-server the page shows a plain message and the connection 
     await sleep(500);
     assert.equal((await plain.textContent("#log")).trim(), "");
     assert.equal(await plain.isDisabled("#start"), true);
-    // the preset picker only changes placeholders, filling in nothing
+    // the preset picker only changes placeholders for the URL and key; the model name is also filled in for
+    // UCSB AI Commons, since that gateway's model is fixed rather than a choice the person makes
     await plain.selectOption("#brain-preset", "aicommons");
     assert.match(await plain.getAttribute("#brain-url", "placeholder"), /execute-api/);
     assert.equal(await plain.inputValue("#brain-url"), "");
+    assert.equal(await plain.inputValue("#brain-model"), "claude-v5.5-sonnet");
     await plain.selectOption("#brain-preset", "huggingface");
     assert.equal(await plain.getAttribute("#brain-url", "placeholder"), "https://router.huggingface.co/v1");
+    assert.equal(await plain.inputValue("#brain-model"), "claude-v5.5-sonnet", "picking another preset does not clear an already-filled model name");
     assert.deepEqual(plain.errors.filter(e => !/404/.test(e)), []);   // (the probe to a server that is not there)
     await plain.close();
   } finally { await site.close(); }
