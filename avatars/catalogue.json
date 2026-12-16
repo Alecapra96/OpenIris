@@ -1,5 +1,5 @@
 {
-  "note": "The avatars in this repository. Paths are relative to this file. `bytes` and `sha256` describe each model file. `orbit: true` marks a model that can be viewed from every side. `sampleVoice` is the Kokoro voice used for the recordings in media/samples/. `homeZoom`, where present, is a model whose own baked-in default camera distance sits noticeably closer than the others' - scripts/make-samples.mjs multiplies its default recording zoom by this so media/samples/ frames it the same as the rest. Tuned by eye for this script's own full-quality recording; examples/basic/avatars.js has its own, separately-tuned homeZoom for the small/tiny-quality live viewer - the two are not the same number, because the base zoom and model quality they correct for differ.",
+  "note": "The avatars in this repository. Paths are relative to this file. `bytes` and `sha256` describe each model file. `orbit: true` marks a model that can be viewed from every side. `sampleVoice` is the Kokoro voice used for the recordings in media/samples/. `homeZoom`, where present, is a model whose own baked-in default camera distance sits noticeably farther back than the others' at this script's base zoom - scripts/make-samples.mjs multiplies its default recording zoom by this (a value below 1 pulls the camera in) so media/samples/ frames it the same as the rest. Tuned by eye, and by measuring each render's empty space above the head, against this script's own full-quality recording; examples/basic/avatars.js has its own, separately-tuned homeZoom for the small/tiny-quality live viewer - the two are not the same number and don't even correct in the same direction, because the base zoom and model quality (and so the model's own default camera distance relative to that base) differ between the two contexts.",
   "avatars": [
     {
       "id": "iris",
@@ -66,7 +66,7 @@
       },
       "poster": "marcus/poster.webp",
       "sampleVoice": "am_michael",
-      "homeZoom": 1.3
+      "homeZoom": 0.92
     },
     {
       "id": "nova",
