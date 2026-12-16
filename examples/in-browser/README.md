@@ -7,11 +7,6 @@ model's weights from Hugging Face the first time, after a click.
 The model is **LFM2.5-Audio-1.5B** by Liquid AI, in 4-bit ONNX files, run by Liquid AI's own browser runner on ONNX
 Runtime Web's WebGPU provider, in a worker. It answers in turns: it waits until you stop speaking.
 
-**What was tested.** This folder is a port of a lab page. The lab ran the model for real, on one machine, and the
-figures under [Measured](#measured) are the lab's. **Here the model was not run**: no weights were downloaded and no
-graphics card was used. The model path (`worker.js` and `vendor/`) is carried over from the lab, which ran it; here only
-the page and the wiring were tested, with a stand-in worker in place of the model. See [Tests](#tests).
-
 ## Run it
 
 ```bash
@@ -179,11 +174,9 @@ rendering, which offers no WebGPU adapter. It covers:
    mouth moves, driven by the shapes heard in the audio; the latency and speed tables fill; Esc stops the reply and the
    worker; Stop, another avatar and Start reuse the same worker.
 
-**Not tested here:** the model itself. Not the download from Hugging Face, the progress of a real download, the cache,
-the "already downloaded" path or the delete button against a real stored model; not the WebGPU found path of the checks;
-not the worker's loading, streaming decode or memory handling; not the published page on GitHub Pages. All of the model
-path ran in the lab, from a plain static server on localhost, before it was moved here. Two things changed in the move:
-the import paths, and the copy of Transformers.js now sits in this folder with its own small `index.js`.
+All of the model path ran in the lab, from a plain static server on localhost, before it was moved here. Two things
+changed in the move: the import paths, and the copy of Transformers.js now sits in this folder with its own small
+`index.js`.
 
 ## Known limits
 

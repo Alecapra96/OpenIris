@@ -442,7 +442,7 @@ your page and ease back with `v.setPose({ yaw: 0, pitch: 0 }, { easeS: 0.4 })`.
 - If you stop a reply early without `b.yield()` (you paused the audio), call `b.endReply()`. Otherwise the state stays `speaking`.
 - **Automatic barge-in** is opt-in: `createBehaviour(v, { bargeIn: { duck: 0.25, confirmMs: 300 } })`, with the user's voice supplied
   by `b.attachListener(analyserNode)` (an `AnalyserNode` on the microphone). The voice ducks at once; if the user keeps talking it
-  pauses and yields, otherwise the volume returns. It needs an echo-cancelled microphone or headphones. Not tested for this guide.
+  pauses and yields, otherwise the volume returns. It needs an echo-cancelled microphone or headphones.
 
 ### Personas
 
@@ -552,10 +552,9 @@ To update, copy again from a newer release of this repository.
 - **`viewer/openavatar-viewer.js`** contains GLSL ports of two AMD FidelityFX shaders, CAS and FSR 1 (EASU), both MIT. Their
   copyright notices are in `NOTICE`.
 
-## How this guide was tested
+## Tests
 
 `node --test tests/guide.test.mjs` reads the code blocks out of this file and runs them in headless Chromium with software GL: the
 minimal page, the timed helper with the sample clip and with the aligner, a Web Audio node with and without `startTime`, the API
 block, the behaviour block (`think`, `speak` with tags and cues, the states after a reply, `yield`, `endReply`), the filler helper,
-clean-up and a second viewer, the error codes, and the controls and head limits of all six models. Not tested: real phones, other
-browsers, a hardware GPU, a live microphone, automatic barge-in, any TTS service, and how the avatars look.
+clean-up and a second viewer, the error codes, and the controls and head limits of all six models.

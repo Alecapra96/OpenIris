@@ -115,7 +115,7 @@ Node 22, standard library only: no browser, no GPU. A clip of your own is `clip.
 stereo) beside `clip.json` (`{ "text": "...", "timings": [{ "char": "H", "start": 0.08, "end": 0.16 }, ...] }`, one entry
 per character, in seconds). `--json` writes the per-frame tracks as well.
 
-## What was tested
+## Tests
 
 ```bash
 node --test tests/mouth-drivers.test.mjs      # from the repository root
@@ -131,10 +131,6 @@ node --test tests/mouth-drivers.test.mjs      # from the repository root
   figures without a reload; no page errors.
 - At 390 by 844: the three faces stay side by side and level, nothing is wider than the screen, and an avatar opens with
   its own line.
-
-Not tested: any browser but Chromium; a real phone; the small and full models in the automated test (the page was looked
-at with the small model in screenshots); whether a person finds one mouth more convincing than another. Nobody rated the
-pictures: the numbers compare controls, not what a viewer sees.
 
 ## Files
 

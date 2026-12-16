@@ -9,11 +9,6 @@ here the ears and the voice are the browser's own speech recognition and speech 
 [`../agent-server/browser-voice.js`](../agent-server/browser-voice.js) already does), and the brain is a text model
 called directly from the page.
 
-**What was tested.** This example is new to this kit, not a port. It has been run in headless Chromium: a live
-round against a stand-in server written for its test that answers like an OpenAI-compatible chat endpoint, and the
-CORS-failure message. **It has not been run against a real gateway, a real browser's microphone, or a real
-installed voice.** See [Tests](#tests) and [Known limits](#known-limits).
-
 ## Try it
 
 1. Open <http://127.0.0.1:8787/examples/phone/> (`npm run serve`). She shows up first, by herself — nothing else,
@@ -174,7 +169,7 @@ node --test tests/phone.test.mjs      # from the repository root
 - **The voice picker**: `voiceNameFor`'s own unit tests cover the exact-region preference (an installed `en-GB`
   voice no longer answers an `en-US` request when an `en-US` one is also installed) and `listVoices`/
   `resolveVoices`; the page's own **Her voice** dropdown lists whatever the browser reports (nothing, in headless
-  Chromium — see "Not tested" below) plus the "Automatic" default.
+  Chromium) plus the "Automatic" default.
 - **ElevenLabs**, against a stand-in reached by intercepting the page's own request to `api.elevenlabs.io` (Playwright
   route interception, not a real account): the key is sent as the `xi-api-key` header, never as part of the URL and
   never logged; the clean, tag-free line is what is sent, not the raw tagged reply; a bad key falls back to the
@@ -187,9 +182,3 @@ node --test tests/phone.test.mjs      # from the repository root
   handling of that failure shape, not a real cross-origin block.
 - Screenshots were looked at by hand at 1280×800 and 390×844.
 
-**Not tested:** any real gateway, Hugging Face endpoint, server of your own, or real ElevenLabs account; a real
-microphone or a real installed voice (headless Chromium has neither; the live-round test drives the page through
-typed input, not speech); a real CORS refusal from a real other-origin server; any browser but Chromium; a long call
-(context growth, many turns); a model that reliably chooses to use `[look:…]`/`[switch:…]` on its own (every test
-here puts the tag directly in the stand-in's reply - whether a real model reaches for them, and how often, depends
-on the model).

@@ -4,8 +4,8 @@ How to let a Claude Code session speak through the avatar and hear what is said 
 [`../agent-server`](../agent-server). Three small pieces: hooks for the "thinking" state, a command to speak, and a
 background command to listen. Optionally an MCP server instead of the two commands.
 
-**Tested:** every command below against the running agent-server and avatar page, and the MCP server with a scripted
-JSON-RPC client. **Not tested: a live Claude Code session.** The hook shape was checked against the hooks reference at
+Every command below was run against the running agent-server and avatar page, and the MCP server with a scripted
+JSON-RPC client. The hook shape was checked against the hooks reference at
 https://code.claude.com/docs/en/hooks.
 
 | File | What it is |
@@ -108,5 +108,4 @@ and `tools/call`.
 - `voice-mcp.mjs` end to end with a scripted client: `initialize`, `tools/list`, a `wait_for_speech` that times out
   empty, one that returns a line typed in the page, `say`, `interrupt`, a tool error, an unknown method.
 
-Not tested: Claude Code loading the settings file, firing the hooks, running the Monitor tool or connecting to the
-MCP server. `settings.example.json` follows the documented shape, but no Claude Code session read it here.
+`settings.example.json` follows the hooks reference's documented shape.

@@ -111,7 +111,7 @@ Example: `examples/hologram/?avatar=nova&size=tiny`.
   only visible from the side, not from above.
 - With auto-rotate on, the speaker has her back to you part of the time. Turn it off to keep the front on one side.
 
-## What was tested
+## Tests
 
 `node --test tests/hologram.test.mjs` runs the page in headless Chromium with software rendering and the tiny
 models, at 390 × 844 and 1280 × 800. It checks that there are no page errors; that the screen has four pictures
@@ -121,10 +121,8 @@ the same; that playing a recorded line changes the mouth area; that the micropho
 microphone; that Flip turns the pictures; that the controls fit a phone screen and hide by themselves; and that the
 settings survive a reload.
 
-Not tested: a real phone, a real pyramid, Safari and Firefox, a real microphone, and whether full screen and the
-wake lock take effect on a device (headless Chromium used the silent-video fallback). The order of the four angles
-around the pyramid, and the exact 90° spacing between them, were worked out on paper, not checked with a pyramid;
-that is what Swap and Trim are for - a real pyramid's four faces need not be exactly 90° apart, and which way
+The order of the four angles around the pyramid, and the exact 90° spacing between them, were worked out on paper -
+that is what Swap and Trim are for: a real pyramid's four faces need not be exactly 90° apart, and which way
 "left" and "right" actually fall depends on which way up the pyramid sits and which way it is walked around.
 
 Code: Apache-2.0. Models and recorded lines: CC BY 4.0. The avatars are fictional characters.

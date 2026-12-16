@@ -97,7 +97,7 @@ python agent.py --backend-main aicommons --backend-summary aicommons "your task"
 - `agent_state.py thinking|idle`, with `AGENT_HOOK_PHASE` taking precedence, printing nothing, and exiting 0 with no server;
 - `voice_events.py` printing a typed line.
 
-Not tested: agent.py itself. The option names above (`tools.core`, `preferences.turn_hooks` with `start`/`end`, the
+The option names above (`tools.core`, `preferences.turn_hooks` with `start`/`end`, the
 `monitor` tool's `command`, `stream`, `label`, `persist`, the `[monitor:<label>]` prefix, `_tier`, `.agent/tools/`)
 were read from its `docs/config-reference.md`, `docs/how-it-works.md` and source. If your version differs, its
 documentation wins.

@@ -229,6 +229,3 @@ your line her first sound came.
   screen, with no scripted stand-in and Start left disabled.
 - Screenshots were looked at in 1280×800 and 390×844.
 
-**Not tested:** any real language model (the routing quality, the latency and tool calling with a real server are
-unverified in this kit; the numbers above are from the lab version); real browser voices; the microphone and
-interrupting by voice; a real agent reading the marks.

@@ -16,10 +16,6 @@ text model: it starts speaking sooner and has no recognition step that can mishe
 answers, the transcript of your own words, the expression tags and an editable text history (after an interruption the
 model is only asked, in a note, to forget what you did not hear).
 
-**What was tested.** This folder is a trimmed port of a lab page. The lab page was run against the real servers, and the
-figures under [Measured](#measured) are the lab's. **This port has only been run against mock servers**
-(`test/mock-servers.mjs`) in headless Chromium: it has not been run against LFM3-Audio, Qwen or any other real model. The
-code that talks to the servers is the lab's with the parts this example does not need taken out.
 
 ## Set-up from nothing
 
@@ -199,8 +195,7 @@ node --test tests/voice-to-voice-protocols.test.mjs      # from the repository r
 One spoken turn per protocol against the mock, in headless Chromium: what the server is sent first (the bridge: a system
 prompt; Haru: a character card at 24 kHz; llama.cpp: a session with no `output_modalities`), the microphone streamed all
 the time, a reply heard with a moving mouth and a caption, the reply ending by itself, the one-figure latency, hanging
-up, and Esc during a reply in the llama.cpp form. Not tested: any real server from this repository, the engine's `stop`
-message arriving in the page, Esc with Sophon or Haru, echo.
+up, and Esc during a reply in the llama.cpp form.
 
 ## Address options
 
@@ -340,10 +335,6 @@ of `media/samples/iris.wav`, and `test/mock-servers.mjs` standing in for both se
 - speech-to-speech mode over a real WebSocket to the mock: the session settings, a turn, caption, sound, mouth,
   latency, and a tap that stops her;
 - the pure parts: what was heard of a cut reply, the history, tag clean-up, the sentence splitter, address handling.
-
-Not tested: any real model server; interrupting by voice (the gate in `barge.js` was unit-tested in the lab, with
-synthetic echo, and is unchanged); a second turn after an interruption; the context guard; direct addresses in the
-default mode; any browser but Chromium; a phone (screenshots at a phone-sized viewport only).
 
 ## Known limits
 

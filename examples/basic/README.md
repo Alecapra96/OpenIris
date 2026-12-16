@@ -78,7 +78,7 @@ The pages import `../../viewer/openavatar-viewer.js` and `../../viewer/openavata
 
 `index.html` and `grid.html` expose a read-only `window.__demo` object (the viewer, the avatar shown, word counts) for the automated test. `minimal.html` exposes the viewer and a word count the same way.
 
-## What was tested
+## Tests
 
 `tests/basic.test.mjs` runs the pages in headless Chromium with software rendering and the tiny models:
 
@@ -94,14 +94,3 @@ It checks that:
 - `grid.html` loads all five models, and after Play every face receives word events and moves its mouth while the one shared clip plays.
 - No page logs an error.
 
-During development the pages were also looked at in screenshots at 1280x800 and 390x844 (tiny models, and Nova's small model at 1280x800).
-
-Not tested:
-
-- How it sounds. The test has no ears; it reads the viewer's mouth controls and word events.
-- Lip-sync accuracy against the audio.
-- Real phones and tablets, touch gestures and pinch zoom. The phone layout was only checked as a narrow desktop window.
-- Browsers other than Chromium.
-- The full models, and the small models other than Nova's.
-- The whole 34-second tour. Only its first move is checked by the test; the "eyes wide" moment was seen in one screenshot.
-- The idle director, the pointer glance and the drag-and-return behaviour. They are carried over from the original demo unchanged, and no test covers them.

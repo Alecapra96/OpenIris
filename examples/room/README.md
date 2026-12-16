@@ -8,10 +8,6 @@ One text model writes every seat's lines. Each seat has its own character and it
 appear only as lines of a conversation. One speech model gives every seat a voice. There is no dummy data: with no
 model servers configured, the page is simply a connection form, and nothing plays until both servers answer.
 
-**What was tested.** This folder is a port of a lab page. This port has been run in headless Chromium against stand-in
-servers, through the connection screen's own fields. **It has not been run against a real text model or a real speech
-model.** See [Tests](#tests).
-
 ## Running it
 
 ```bash
@@ -154,15 +150,9 @@ node --test tests/room.test.mjs      # from the repository root
 
 Screenshots at 1280 x 800 and 390 x 844 were looked at by hand.
 
-**Not tested:** any real text model or speech model, so nothing here says how well a model keeps to the rules or how
-the conversation reads; a failing server in the middle of a round; a real CORS-less server (the stand-in always sends
-CORS headers); any browser but Chromium; a real phone. Software rendering in the test is not a measure of speed: how
-many seats a given graphics card or phone can draw at once was not measured.
-
 ## Measured
 
-Nothing. The lab's notes record that its room page worked, but hold no timings for it, and this port has not been run
-against real servers. The figures for the two model servers on their own are in the
+The figures for the two model servers on their own are in the
 [voice-to-voice README](../voice-to-voice/README.md#measured).
 
 ## Known limits

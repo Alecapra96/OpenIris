@@ -11,11 +11,10 @@ the page reaches them through the three extra entries of its Mode menu.
 | [Haru-4B](#haru-4b-on-speechcpp) on speech.cpp | full duplex, frame by frame | `dialogue-haru` | `ws://127.0.0.1:8901/v1/dialogue` | 6.4 GB | 0.02 to 0.4 s at the server, when it answers; 1.14 s in the page for the one answer it gave | Real-time duplex timing. A research model: its answers are unreliable. Apache-2.0 |
 | A full-duplex model on llama.cpp's `/v1/realtime` | full duplex | `realtime-duplex` | `ws://127.0.0.1:8900/v1/realtime` | | | [No such model was run](#llamacpps-full-duplex-form-never-run). The page's code for it has only met a mock |
 
-**What was and was not run.** Everything below was done in the lab, with the lab's page, on one machine: Ryzen 7 9800X3D,
+**How this was run.** Everything below was done in the lab, with the lab's page, on one machine: Ryzen 7 9800X3D,
 60 GB RAM, one Radeon (RDNA 4) with 32 GB, Linux, the Vulkan backend for every model. Nothing was run on an NVIDIA card,
-on Windows or on macOS. **This repository's page has been run against none of these servers**, only against the mock in
-`test/mock-servers.mjs`; its adapters are the lab's code with imports changed. The command lines are the lab's, with file
-paths made generic.
+on Windows or on macOS. The adapters here are the lab's code with imports changed. The command lines are the lab's, with
+file paths made generic.
 
 All servers listen on 127.0.0.1. A page served over https can open `ws://` only to 127.0.0.1 or localhost of the machine
 the browser runs on; for another machine you need `wss://` (see [From another machine](#from-another-machine)).

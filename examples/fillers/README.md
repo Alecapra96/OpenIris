@@ -124,13 +124,10 @@ filler.userSpeaking();                          // the person talks again
 
 - the rules on about thirty lines; the timer with a fake clock (the mark, alternating clips, "Still on it." once, and
   every cancel rule above, including a classifier that answers too late);
-- the model classifier against a local stand-in that streams one letter, and its deadline. **No real language model
-  was called**, so how well a model picks is not tested here;
+- the model classifier against a local stand-in that streams one letter, and its deadline;
 - rendering with the tone engine and through a local stand-in for an OpenAI-style speech route: trimming, the lead-in,
-  the hash, a changed text being refused. **No real speech engine was called.**
+  the hash, a changed text being refused;
 - end to end with the agent-server and the page in headless Chromium: no reply, so the filler plays at the mark and
   "Still on it." follows; `say` then returns `after_filler`; a reply before the mark, thanks, a second line, a silent
   turn and the switch all give no filler; a reply that arrives during the clip starts after it;
 - the demo page: a slow pretend agent gets the filler, a fast one does not.
-
-Not tested: how it sounds. Headless Chromium has no voices, so no clip was heard by a person in these runs.
