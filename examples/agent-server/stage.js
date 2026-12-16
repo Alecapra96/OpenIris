@@ -9,6 +9,7 @@ import { OpenAvatarViewer } from "../../viewer/openavatar-viewer.js";
 import { alignText, decodeAudio } from "../../viewer/openavatar-align.js";
 import { createBehaviour, parseTags, anchorCues } from "../../viewer/openavatar-behaviour.js";
 import { estimateTimings, silentWavUrl, speakWithBrowser, unlockBrowserVoice } from "./browser-voice.js";
+import { homeZoomFor } from "../../avatars/home-zoom.js";
 
 export const AVATARS = ["iris", "sofia", "marcus", "nova", "nami"];
 export const QUALITIES = ["full", "small", "tiny"];
@@ -21,7 +22,9 @@ export async function createStage({ canvas, audio, avatar = "iris", quality = "s
   // The default camera frames a close talking-head shot (her hairline runs off the top of the canvas); a page with
   // more room to show her in can pull back and down instead, with { zoom, pitch } (see openavatar-viewer.js's own
   // setPose - zoom > 1 pulls the camera back, pitch < 0 tilts it down, both clamped to the rig's own limits).
-  if (pose) viewer.setPose(pose);
+  // homeZoomFor: Marcus's own default camera distance differs from the rest at this quality tier; corrects for it
+  // so he frames the same amount of head and shoulders as whatever zoom the page itself asked for (1, if none did).
+  viewer.setPose({ ...pose, zoom: homeZoomFor(avatar, quality, pose?.zoom ?? 1) });
   // An agent often works longer than the behaviour module's 9 s of "thinking": keep her thinking until the page says otherwise.
   const behaviour = createBehaviour(viewer, { persona: { seed: AVATARS.indexOf(avatar) + 1 }, config: { thinkTimeoutS: 120 } });
   behaviour.setDirector(true);                                    // idle life: glances, posture shifts

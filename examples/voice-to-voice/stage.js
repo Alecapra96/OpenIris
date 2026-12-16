@@ -2,6 +2,7 @@
 // records what the mouth is doing each picture frame (the latency of a mouth is hard to see; the tests read the numbers).
 import { OpenAvatarViewer } from "../../viewer/openavatar-viewer.js";
 import { createBehaviour } from "../../viewer/openavatar-behaviour.js";
+import { homeZoomFor } from "../../avatars/home-zoom.js";
 
 export const QUALITIES = ["full", "small", "tiny"];
 /** The small model (about 28 MB) on a phone or tablet, the full one (about 45 MB) on a desktop. tiny (about 4 MB) is for tests. */
@@ -22,6 +23,9 @@ export async function createStage(target, o) {
     viewer = await OpenAvatarViewer.create(canvas, { modelUrl: new URL(`../../avatars/${o.persona.id}/${o.quality}.bin`, import.meta.url).href, background: "#0f1013",
       on: { progress: f => o.onProgress?.(f) } });
   } catch (error) { canvas.remove(); throw error; }
+  // Marcus's own default camera distance differs from the rest at this quality tier; corrects for it so he frames
+  // the same amount of head and shoulders as whichever other avatar sits in the next seat, or the last one shown.
+  viewer.setPose({ zoom: homeZoomFor(o.persona.id, o.quality) });
   // The lexicon gives the mouth's text hint its pronunciations; without it the viewer falls back to spelling rules.
   OpenAvatarViewer.loadLexicon?.().catch(() => {});
   // autoThink off: the session calls think() itself when the turn is over. leanIn 0: in a cropped view a lean reads as a zoom.
