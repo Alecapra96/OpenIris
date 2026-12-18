@@ -427,7 +427,7 @@ setupVoice(() => {
   stopAudio();
   micOff();
   showPanel(false);
-}, url => playClip("custom", null, "Mi voz", url));
+}, url => playClip("custom", null, "Mi voz", url), avatarId);
 
 // ------------------------------------------------------------------ start-up
 async function boot() {

@@ -85,17 +85,26 @@
 
 <dialog id="voiceBox" aria-labelledby="voiceTitle">
   <h2 id="voiceTitle">Mi voz</h2>
-  <p>Grabá entre 10 y 15 segundos en un lugar tranquilo. Leé con tu voz habitual.</p>
-  <blockquote>Hola, soy Alejandro. ¿Cómo andás? Hoy salí a caminar por el barrio y me encontré con un amigo. Nos quedamos charlando un rato y después volvimos a casa.</blockquote>
+  <p id="storageStatus" role="status"></p>
+  <p id="voiceHint">Grabá entre 10 y 15 segundos con tu voz habitual, sin música ni eco. Contá qué hiciste hoy, como si mandaras un audio a un amigo.</p>
   <div class="row">
     <button id="recordVoice">Grabar</button>
     <button id="pickVoice">Elegir audio</button>
     <input type="file" id="voiceFile" accept="audio/*" hidden>
   </div>
   <audio id="reference" controls hidden></audio>
+  <div class="row">
+    <button id="originalVoice" hidden>Usar grabación original</button>
+    <button id="removeVoice" hidden>Borrar muestra</button>
+  </div>
   <label for="phrase">¿Qué querés que diga el avatar?</label>
   <textarea id="phrase" rows="3" maxlength="240">Hola, ¿cómo estás? Te doy la bienvenida a mi holograma.</textarea>
-  <p class="small">Tu muestra queda en esta pestaña. La primera generación descarga el modelo por internet.</p>
+  <label for="voiceModel">Modelo de voz</label>
+  <select id="voiceModel">
+    <option value="spanish_24l">Español · 24 capas (375 MB)</option>
+    <option value="spanish">Español · liviano (146 MB)</option>
+  </select>
+  <p class="small">La primera generación descarga el modelo. La voz sintética puede variar en timbre y acento.</p>
   <p id="voiceStatus" role="status"></p>
   <div class="row">
     <button id="createVoice" class="primary" disabled>Generar voz</button>
