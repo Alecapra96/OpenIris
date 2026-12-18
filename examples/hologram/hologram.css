@@ -35,6 +35,9 @@ body { height: 100dvh; }
 #voiceBox::backdrop { background: #000c; }
 #voiceBox h2 { margin: 0; font-size: 22px; }
 #voiceBox blockquote { margin: 12px 0; border-left: 2px solid var(--acc); padding-left: 12px; }
+#voiceBox summary, #saveWav { cursor: pointer; color: var(--acc); padding: 10px 0; }
+#saveWav { display: inline-block; }
+#recordTime { font-variant-numeric: tabular-nums; }
 #voiceBox audio, #phrase { width: 100%; margin: 8px 0; }
 #voiceBox label { display: block; margin-top: 14px; }
 #phrase { background: #090e0c; color: inherit; font: inherit; font-size: 16px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; user-select: text; }

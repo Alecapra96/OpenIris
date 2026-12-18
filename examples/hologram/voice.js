@@ -26,6 +26,8 @@ export function setupVoice(stop, play, avatarId) {
   const status = message => { $("voiceStatus").textContent = message; };
   let engine, voice, pcm, recorder, timer, output, busy = false;
   const personal = avatarId === "micara";
+  const recordingLink = personal && new URLSearchParams(location.search).get("voz") === "grabar";
+  $("syntheticVoice").open = !personal;
   const storage = $("storageStatus");
   const model = $("voiceModel");
   const saved = "Muestra de Alejandro guardada en este navegador.";
@@ -40,7 +42,9 @@ export function setupVoice(stop, play, avatarId) {
     model.disabled = busy || !!recorder;
     $("originalVoice").hidden = !pcm || busy || !!recorder;
     $("removeVoice").hidden = !pcm || busy || !!recorder;
-    $("voiceHint").hidden = !!pcm && !recorder;
+    $("saveWav").hidden = !pcm || busy || !!recorder;
+    $("publishLine").hidden = !recordingLink || $("saveWav").hidden;
+    $("recordTime").hidden = !recorder;
     create.disabled = busy || !!recorder || !pcm || !phrase.value.trim();
     speak.hidden = !output || busy || !!recorder;
   }
@@ -73,6 +77,9 @@ export function setupVoice(stop, play, avatarId) {
     voice = null;
     sample.hidden = !audio;
     if (audio) sample.src = URL.createObjectURL(chunksToWavBlob([audio], 24000));
+    if (audio) $("saveWav").href = sample.src;
+    else $("saveWav").removeAttribute("href");
+    $("voiceHint").open = !audio;
     discardOutput();
   }
   if (personal) {
@@ -128,7 +135,7 @@ export function setupVoice(stop, play, avatarId) {
       if (blob.size > 15 * 1024 * 1024) throw Error("Elegí un audio corto de hasta 15 MB.");
       const context = new OfflineAudioContext(1, 1, 24000);
       const decoded = await context.decodeAudioData(await blob.arrayBuffer());
-      if (decoded.duration < 5) throw Error("Grabá al menos 5 segundos de voz.");
+      if (decoded.duration < .5) throw Error("Grabá una frase más larga.");
       const mono = new Float32Array(decoded.length);
       for (let channel = 0; channel < decoded.numberOfChannels; channel++) {
         const data = decoded.getChannelData(channel);
@@ -137,12 +144,12 @@ export function setupVoice(stop, play, avatarId) {
       const first = mono.findIndex(v => Math.abs(v) > .01);
       if (first < 0) throw Error("Casi no se escucha. Grabá más cerca del micrófono.");
       const start = Math.max(0, first - 2400);
-      const audio = mono.slice(start, start + 15 * 24000);
+      const audio = mono.slice(start, start + 30 * 24000);
       let active = 0;
       for (let i = 0; i < audio.length; i += 480) {
         if (audio.subarray(i, i + 480).some(v => Math.abs(v) > .01)) active++;
       }
-      if (active < 150) throw Error("Hay mucho silencio. Grabá una frase completa.");
+      if (active < 12) throw Error("Hay mucho silencio. Grabá una frase completa.");
       setSample(audio);
       record.textContent = "Volver a grabar";
       if (personal) {
@@ -178,24 +185,27 @@ export function setupVoice(stop, play, avatarId) {
       });
       if (!box.open) return;
       const parts = [];
-      recorder = new MediaRecorder(stream);
+      recorder = new MediaRecorder(stream, { audioBitsPerSecond: 128000 });
       recorder.ondataavailable = event => parts.push(event.data);
       recorder.onstop = () => {
         clearInterval(timer);
         stream.getTracks().forEach(track => track.stop());
         const blob = new Blob(parts, { type: recorder.mimeType });
         recorder = null;
-        record.textContent = "Grabar";
+        record.textContent = "Grabar mi voz";
         prepare(blob);
       };
       recorder.start();
+      $("voiceHint").open = true;
+      $("recordTime").textContent = "0 / 30 s";
+      $("voiceHint").scrollIntoView({ block: "start" });
       const start = performance.now();
       record.textContent = "Terminar";
       status("Grabando…");
       timer = setInterval(() => {
         const seconds = Math.floor((performance.now() - start) / 1000);
-        status("Grabando · " + seconds + " de 15 s");
-        if (seconds >= 15 && recorder.state === "recording") recorder.stop();
+        $("recordTime").textContent = seconds + " / 30 s";
+        if (seconds >= 30 && recorder.state === "recording") recorder.stop();
       }, 250);
     } catch {
       recorder = null;
@@ -208,6 +218,10 @@ export function setupVoice(stop, play, avatarId) {
   };
 
   create.onclick = async () => {
+    if (pcm.length < 5 * 24000) {
+      status("Para generar con IA necesitás al menos 5 segundos de voz.");
+      return;
+    }
     busy = true;
     sample.pause();
     discardOutput();

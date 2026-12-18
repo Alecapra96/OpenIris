@@ -86,17 +86,31 @@
 <dialog id="voiceBox" aria-labelledby="voiceTitle">
   <h2 id="voiceTitle">Mi voz</h2>
   <p id="storageStatus" role="status"></p>
-  <p id="voiceHint">Grabá entre 10 y 15 segundos con tu voz habitual, sin música ni eco. Contá qué hiciste hoy, como si mandaras un audio a un amigo.</p>
+  <details id="voiceHint" open>
+    <summary>Texto para grabar desde el celular</summary>
+    <p>Leé sin apurarte, como si mandaras un audio. Mantené el teléfono a unos 20 cm, sin música ni eco.</p>
+    <blockquote>Hola, soy Alejandro. ¿Cómo andás? Te doy la bienvenida a mi holograma. Si te movés un poquito hacia un costado, vas a poder verme de perfil. ¿Viste qué curioso? Ahora estoy acá, en la palma de tu mano.</blockquote>
+  </details>
   <div class="row">
-    <button id="recordVoice">Grabar</button>
+    <button id="recordVoice">Grabar mi voz</button>
+    <output id="recordTime" hidden></output>
     <button id="pickVoice">Elegir audio</button>
     <input type="file" id="voiceFile" accept="audio/*" hidden>
   </div>
   <audio id="reference" controls hidden></audio>
+  <a id="saveWav" download="alejandro.wav" hidden>Descargar grabación WAV</a>
+  <details id="publishLine" hidden>
+    <summary>Publicar una frase en el enlace de Alejandro</summary>
+    <p>Descargá el WAV y subilo desde tu cuenta de GitHub con un nombre distinto para cada frase. Confirmá el cambio en main. El audio será público y se podrá descargar.</p>
+    <a href="https://github.com/Alecapra96/OpenIris/upload/main/avatars/micara" target="_blank" rel="noopener">Subir una frase a GitHub</a>
+  </details>
+  <p id="voiceStatus" role="status"></p>
   <div class="row">
     <button id="originalVoice" hidden>Usar grabación original</button>
     <button id="removeVoice" hidden>Borrar muestra</button>
   </div>
+  <details id="syntheticVoice">
+  <summary>Generar otra frase con IA</summary>
   <label for="phrase">¿Qué querés que diga el avatar?</label>
   <textarea id="phrase" rows="3" maxlength="240">Hola, ¿cómo estás? Te doy la bienvenida a mi holograma.</textarea>
   <label for="voiceModel">Modelo de voz</label>
@@ -105,13 +119,13 @@
     <option value="spanish">Español · liviano (146 MB)</option>
   </select>
   <p class="small">La primera generación descarga el modelo. La voz sintética puede variar en timbre y acento.</p>
-  <p id="voiceStatus" role="status"></p>
   <div class="row">
     <button id="createVoice" class="primary" disabled>Generar voz</button>
     <button id="speakVoice" hidden>Reproducir</button>
-    <button id="closeVoice">Cerrar</button>
   </div>
   <p class="small"><a href="https://huggingface.co/kyutai/pocket-tts" target="_blank" rel="noopener">Pocket TTS de Kyutai</a> · <a href="https://huggingface.co/vlapky/pocket-tts-onnx" target="_blank" rel="noopener">ONNX de vlapky</a> · CC BY 4.0</p>
+  </details>
+  <button id="closeVoice">Cerrar</button>
 </dialog>
 <audio id="player" preload="auto"></audio>
 <script type="module" src="hologram.js"></script>

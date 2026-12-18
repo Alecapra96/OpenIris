@@ -30,6 +30,14 @@ jobs:
         run: |
           mkdir _site
           cp -r index.html viewer avatars media examples docs README.md LICENSE NOTICE _site/
+          # Only reviewed audio committed to Alejandro's folder becomes a public line.
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          folder = Path("_site/avatars/micara")
+          clips = sorted(p.name for p in folder.iterdir() if p.is_file() and p.suffix.lower() in {".wav", ".mp3", ".m4a"})
+          (folder / "clips.json").write_text(json.dumps(clips))
+          PY
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:

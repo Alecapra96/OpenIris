@@ -266,8 +266,18 @@ const clipTimings = new Map();
 async function fetchTimings(id) {
   try { const r = await fetch(`../../media/samples/${id}.json`); if (!r.ok) return null; const j = await r.json(); return Array.isArray(j.timings) ? j.timings : null; } catch (e) { return null; }
 }
-function fillClips() {
+async function fillClips() {
   const sel = $("clip"), own = q.get("avatar");
+  if (own === "micara") {
+    const response = await fetch("../../avatars/micara/clips.json", { cache: "no-cache" }).catch(() => null);
+    const clips = response?.ok ? await response.json().catch(() => []) : [];
+    for (const [index, file] of clips.entries()) {
+      const option = new Option("Alejandro · " + file.replace(/\.[^.]+$/, "").replaceAll("_", " "), "alejandro-" + index);
+      option.dataset.recording = "../../avatars/micara/" + encodeURIComponent(file);
+      sel.add(option);
+    }
+    if (clips.length) return;
+  }
   for (const [id, name] of CLIPS) { sel.add(new Option("Voz de " + name, id)); clipTimings.set(id, fetchTimings(id).then(t => { clipTimings.set(id, t); return t; })); }
   if (CLIPS.some(c => c[0] === own)) sel.value = own;            // a front avatar starts on its own line
 }
@@ -354,6 +364,7 @@ $("full").onclick = () => { if (document.fullscreenElement) document.exitFullscr
 $("startBtn").onclick = () => {
   S.started = true; $("start").hidden = true; goFullscreen(); wakeLock(); attachAudio();
   player.muted = false; showPanel(true); setTimeout(() => $("hint").classList.add("gone"), 6000);
+  if (q.get("voz") === "grabar" && !localScan) $("myVoice").click();
   setTimeout(relayout, 300);
 };
 
@@ -417,6 +428,7 @@ $("reset").onclick = () => {
 };
 $("playClip").onclick = async () => {
   const o = $("clip").selectedOptions[0]; if (!o) return;
+  if (o.dataset.recording) return playClip(o.value, null, o.textContent, o.dataset.recording);
   let t = clipTimings.get(o.value); if (t && typeof t.then === "function") t = await t;
   playClip(o.value, t || null, "Reproduciendo " + o.textContent);
 };
@@ -431,10 +443,11 @@ setupVoice(() => {
 
 // ------------------------------------------------------------------ start-up
 async function boot() {
-  fillClips();
+  const clipsReady = fillClips();
   const url = modelUrl();
   if (!url) { startMsg("Elegí un avatar válido."); return; }
   const loaded = await loadModel(url);
+  await clipsReady;
   $("openScan").disabled = false;
   if (!loaded) return;
   S.ready = true;
