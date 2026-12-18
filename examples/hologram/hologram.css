@@ -24,6 +24,10 @@ body { height: 100dvh; }
 #startTitle { font-size: 28px; letter-spacing: -.04em; }
 #startAvatar, #startBtn { min-height: 50px; border-radius: 14px; font-size: 17px; }
 #startAvatar { text-align: center; }
+.picker { display: grid; grid-template-columns: 46px minmax(0, 1fr) 46px; gap: 8px; }
+.picker button { font-size: 26px; padding: 0; border-radius: 14px; }
+#start .slider { grid-template-columns: auto 1fr 50px; }
+#start .slider input { min-width: 0; }
 #startBtn { background: var(--acc); color: #09281e; font-weight: 650; border: 0; }
 #startMsg { margin: 0; color: var(--mut); font-size: 14px; }
 #startMsg:empty, .status:empty { display: none; }

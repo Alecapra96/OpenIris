@@ -14,7 +14,14 @@
   <div class="card">
     <canvas id="preview" width="384" height="384" aria-hidden="true"></canvas>
     <h1 id="startTitle">Holograma</h1>
-    <select id="startAvatar" aria-label="Avatar"></select>
+    <div class="picker">
+      <button id="previous" aria-label="Escaneo anterior">‹</button>
+      <select id="startAvatar" aria-label="Escaneo"></select>
+      <button id="next" aria-label="Escaneo siguiente">›</button>
+    </div>
+    <button id="openScan" disabled>Abrir otro PLY</button>
+    <input type="file" id="scanFile" accept=".ply" hidden>
+    <div class="slider"><label for="startZoom">Zoom</label><input id="startZoom" type="range" min="50" max="200" step="5"><output id="startZoomO"></output></div>
     <p id="startMsg" role="status">Cargando…</p>
     <button id="startBtn" type="button" disabled>Iniciar</button>
     <button id="helpOpen" type="button" class="link">Cómo usar la pirámide</button>

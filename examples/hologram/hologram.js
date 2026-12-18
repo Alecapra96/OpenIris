@@ -13,6 +13,7 @@
 // URL options: ?size=tiny|small|full (default small), ?avatar=<id> (a folder under avatars/, default iris-360).
 import { OpenAvatarViewer } from "../../viewer/openavatar-viewer.js";
 import { AWAKE_SOURCES } from "./awake-video.js";
+import { readScan } from "./scan.js";
 
 const $ = id => document.getElementById(id);
 const q = new URLSearchParams(location.search);
@@ -36,6 +37,7 @@ const DEFAULTS = { size: 30, gap: 10, bright: 100, zoom: 100, flip: false, loop:
 const settings = { ...DEFAULTS };
 try { Object.assign(settings, JSON.parse(localStorage.getItem(STORE_KEY) || "{}")); } catch (e) { /* storage blocked or corrupt: use the defaults */ }
 function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(settings)); } catch (e) { /* not remembered */ } }
+let localScan = false;
 
 const S = { viewer: null, ready: false, started: false, src: null, loopTimer: 0, wake: null, awake: "", blits: 0, orbit: false, full: false, lastTurn: 0, angle: 0, sweep: 0, side: 0, audioAttached: false, mic: null };
 
@@ -102,7 +104,8 @@ function blit() {
   for (let k = 0; k < VIEWS.length; k++) {
     const raw = around ? sideCache[k] : renderCanvas, b = boxes[k], half = b.s / 2;
     if (!raw || !raw.width) continue;                            // this side has not been rendered yet: black for a frame or two
-    let src = faded.get(raw); if (!src) { src = fadedCopy(raw, rows); faded.set(raw, src); }
+    let src = faded.get(raw);
+    if (!src) { src = localScan ? raw : fadedCopy(raw, rows); faded.set(raw, src); }
     c.save(); c.translate(b.cx, b.cy); c.rotate(b.roll);
     c.beginPath(); c.rect(-half, -half, b.s, b.s); c.clip();
     c.drawImage(src, -half, -half, b.s, b.s);
@@ -183,7 +186,43 @@ for (const select of [$("startAvatar"), $("avatar")]) {
     location.href = next.href;
   };
 }
-async function loadModel(url) {
+for (const [button, direction] of [["previous", -1], ["next", 1]]) {
+  $(button).onclick = () => {
+    const select = $("startAvatar");
+    const count = select.options.length - Number(localScan);
+    select.selectedIndex = (select.selectedIndex + direction + count) % count;
+    select.onchange();
+  };
+}
+$("openScan").onclick = () => $("scanFile").click();
+$("scanFile").onchange = async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  event.target.value = "";
+  $("openScan").disabled = $("startBtn").disabled = true;
+  try {
+    const model = await readScan(file, f => startMsg("Leyendo " + Math.round(f * 100) + "%"));
+    S.ready = false;
+    S.viewer?.destroy();
+    S.viewer = null;
+    sideCache.fill(null);
+    localScan = true;
+    $("audioControls").hidden = true;
+    for (const select of [$("startAvatar"), $("avatar")]) {
+      select.querySelector('option[value="local"]')?.remove();
+      select.add(new Option(file.name, "local"));
+      select.value = "local";
+    }
+    S.ready = await loadModel(null, model);
+    if (S.ready) startMsg("");
+  } catch (error) {
+    startMsg(error.message);
+  } finally {
+    $("openScan").disabled = false;
+    $("startBtn").disabled = !S.ready;
+  }
+};
+async function loadModel(url, model) {
   startMsg("Cargando avatar…");
   let v = null, err = null;
   for (let attempt = 0; attempt < 3 && !v; attempt++) {          // a WebGL context can be lost while a file loads (busy GPU, phone memory): start again with a fresh canvas
@@ -192,7 +231,7 @@ async function loadModel(url) {
     document.body.append(renderCanvas); syncScreen(); sizeRender();
     try {
       v = await OpenAvatarViewer.create(renderCanvas, {
-        modelUrl: url, pixelRatio: 1, background: "#000000",
+        modelUrl: url, model, pixelRatio: 1, background: "#000000",
         on: { progress: f => startMsg("Cargando " + Math.round(f * 100) + "%"), frame: () => { turn(); blit(); } }
       });
     } catch (e) { err = e; if (e.code === "version" || e.code === "format" || e.code === "http") break; await new Promise(r => setTimeout(r, 400)); }
@@ -220,7 +259,7 @@ function fillClips() {
 const player = $("player");
 // One <audio> element for every clip: an element can be wired into Web Audio only once, and it must happen in a tap.
 function attachAudio() {
-  if (!S.viewer || S.audioAttached) return;
+  if (localScan || !S.viewer || S.audioAttached) return;
   try { S.viewer.attachAudio(player, { driver: "loudness" }); S.audioAttached = true; } catch (e) { say("Audio inaccesible. " + e.message, true); }
 }
 function playClip(id, timings, label) {
@@ -319,10 +358,23 @@ document.addEventListener("click", e => {                         // a tap anywh
 });
 for (const ev of ["pointerdown", "input", "keydown", "change"]) panel.addEventListener(ev, () => armHide());
 
-const SLIDERS = { size: v => v + "%", gap: v => v + " px", bright: v => (v / 100).toFixed(2) + "×", zoom: v => (v / 100).toFixed(2) + "×" };
-function syncSliders() { for (const [k, fmt] of Object.entries(SLIDERS)) { $(k).value = settings[k]; $(k + "O").textContent = fmt(+$(k).value); } }
+const SLIDERS = { size: v => v + "%", gap: v => v + " px", bright: v => (v / 100).toFixed(2) + "×", zoom: v => v + "%", startZoom: v => v + "%" };
+function syncSliders() {
+  for (const [k, fmt] of Object.entries(SLIDERS)) {
+    $(k).value = k === "zoom" || k === "startZoom" ? 10000 / settings.zoom : settings[k];
+    $(k + "O").textContent = fmt(+$(k).value);
+  }
+}
 for (const [k, fmt] of Object.entries(SLIDERS)) {
-  const el = $(k); el.addEventListener("input", () => { settings[k] = +el.value; $(k + "O").textContent = fmt(settings[k]); save(); applyLook(); });
+  const el = $(k);
+  el.addEventListener("input", () => {
+    // The renderer's zoom is camera distance. Increasing the slider magnifies.
+    if (k === "startZoom" || k === "zoom") settings.zoom = 10000 / +el.value;
+    else settings[k] = +el.value;
+    syncSliders();
+    save();
+    applyLook();
+  });
 }
 syncSliders();
 // The panel covers some of the pictures on a phone. While a slider is being moved the panel turns see-through, so
@@ -330,6 +382,7 @@ syncSliders();
 let seeTimer = 0;
 const seeThrough = hold => { panel.classList.add("adjusting"); clearTimeout(seeTimer); if (!hold) seeTimer = setTimeout(() => panel.classList.remove("adjusting"), 900); };
 for (const k of Object.keys(SLIDERS)) {
+  if (k === "startZoom") continue;
   $(k).addEventListener("pointerdown", () => seeThrough(true));
   for (const ev of ["input", "pointerup", "pointercancel", "change"]) $(k).addEventListener(ev, () => seeThrough(false));
 }
@@ -361,7 +414,9 @@ async function boot() {
   fillClips();
   const url = modelUrl();
   if (!url) { startMsg("Elegí un avatar válido."); return; }
-  if (!await loadModel(url)) return;
+  const loaded = await loadModel(url);
+  $("openScan").disabled = false;
+  if (!loaded) return;
   S.ready = true;
   startMsg("");
   $("startBtn").disabled = false; if ($("help").hidden) $("startBtn").focus();
