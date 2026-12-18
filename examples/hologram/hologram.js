@@ -14,6 +14,7 @@
 import { OpenAvatarViewer } from "../../viewer/openavatar-viewer.js";
 import { AWAKE_SOURCES } from "./awake-video.js";
 import { readScan } from "./scan.js";
+import { setupVoice } from "./voice.js";
 
 const $ = id => document.getElementById(id);
 const q = new URLSearchParams(location.search);
@@ -276,7 +277,7 @@ function attachAudio() {
   if (localScan || !S.viewer || S.audioAttached) return;
   try { S.viewer.attachAudio(player, { driver: "loudness" }); S.audioAttached = true; } catch (e) { say("Audio inaccesible. " + e.message, true); }
 }
-function playClip(id, timings, label) {
+function playClip(id, timings, label, url) {
   clearTimeout(S.loopTimer); micOff(); attachAudio();
   const v = S.viewer, timed = timings && timings.length ? timings : null;
   try {
@@ -284,7 +285,7 @@ function playClip(id, timings, label) {
     if (v && S.audioAttached) { if (timed) { v.setDriver("timed", { timings: timed }); v.setTrack({ timings: timed }); } else v.setDriver("loudness"); }
   } catch (e) { say(e.message, true); }
   S.src = { id };
-  player.src = `../../media/samples/${id}.wav`;
+  player.src = url || `../../media/samples/${id}.wav`;
   player.play().then(() => say(label)).catch(e => say("El navegador bloqueó el audio (" + e.message + "). Tocá Escuchar otra vez.", true));
 }
 player.addEventListener("ended", () => {
@@ -367,7 +368,7 @@ const panel = $("panel"); let hideTimer = 0;
 function armHide() { clearTimeout(hideTimer); hideTimer = setTimeout(() => showPanel(false), HIDE_MS); }
 function showPanel(on) { panel.hidden = !on; if (on) armHide(); else { clearTimeout(hideTimer); if (document.activeElement && panel.contains(document.activeElement)) document.activeElement.blur(); } }
 document.addEventListener("click", e => {                         // a tap anywhere else shows or hides the panel
-  if (!S.started || panel.contains(e.target) || e.target.closest("#start, #help")) return;
+  if (!S.started || panel.contains(e.target) || e.target.closest("#start, #help, #voiceBox")) return;
   showPanel(panel.hidden);
 });
 for (const ev of ["pointerdown", "input", "keydown", "change"]) panel.addEventListener(ev, () => armHide());
@@ -422,6 +423,11 @@ $("playClip").onclick = async () => {
 $("stop").onclick = () => { stopAudio(); micOff(); };
 $("mic").hidden = !micAvailable;
 $("mic").onclick = () => { if (S.mic) micOff(); else micOn(); };
+setupVoice(() => {
+  stopAudio();
+  micOff();
+  showPanel(false);
+}, url => playClip("custom", null, "Mi voz", url));
 
 // ------------------------------------------------------------------ start-up
 async function boot() {

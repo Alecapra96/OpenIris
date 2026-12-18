@@ -31,6 +31,14 @@ body { height: 100dvh; }
 #startBtn { background: var(--acc); color: #09281e; font-weight: 650; border: 0; }
 #startMsg { margin: 0; color: var(--mut); font-size: 14px; }
 #startMsg:empty, .status:empty { display: none; }
+#voiceBox { width: min(420px, 94vw); max-height: 90dvh; border: 1px solid var(--line); border-radius: 16px; padding: 20px; background: #121614; color: var(--fg); }
+#voiceBox::backdrop { background: #000c; }
+#voiceBox h2 { margin: 0; font-size: 22px; }
+#voiceBox blockquote { margin: 12px 0; border-left: 2px solid var(--acc); padding-left: 12px; }
+#voiceBox audio, #phrase { width: 100%; margin: 8px 0; }
+#voiceBox label { display: block; margin-top: 14px; }
+#phrase { background: #090e0c; color: inherit; font: inherit; font-size: 16px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; user-select: text; }
+#voiceBox a, #voiceStatus { color: var(--acc); }
 #start .link { text-decoration: none; color: var(--mut); }
 select, input, .chk, a, #screen { cursor: pointer; }
 

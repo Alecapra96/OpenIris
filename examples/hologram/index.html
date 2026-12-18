@@ -53,6 +53,7 @@
         <button id="stop" type="button">Parar</button>
         <label class="chk" title="Repetir con una pausa breve"><input id="loop" type="checkbox"> Repetir</label>
         <button id="mic" type="button" aria-pressed="false" hidden>Usar micrófono</button>
+        <button id="myVoice" type="button" class="primary">Mi voz</button>
       </div>
       <div class="row" id="rotateRow" hidden>
         <label class="chk"><input id="rotate" type="checkbox" checked> Giro automático</label>
@@ -82,6 +83,27 @@
   </div>
 </div>
 
+<dialog id="voiceBox" aria-labelledby="voiceTitle">
+  <h2 id="voiceTitle">Mi voz</h2>
+  <p>Grabá entre 10 y 15 segundos en un lugar tranquilo. Leé con tu voz habitual.</p>
+  <blockquote>Hola, soy Alejandro. ¿Cómo andás? Hoy salí a caminar por el barrio y me encontré con un amigo. Nos quedamos charlando un rato y después volvimos a casa.</blockquote>
+  <div class="row">
+    <button id="recordVoice">Grabar</button>
+    <button id="pickVoice">Elegir audio</button>
+    <input type="file" id="voiceFile" accept="audio/*" hidden>
+  </div>
+  <audio id="reference" controls hidden></audio>
+  <label for="phrase">¿Qué querés que diga el avatar?</label>
+  <textarea id="phrase" rows="3" maxlength="240">Hola, ¿cómo estás? Te doy la bienvenida a mi holograma.</textarea>
+  <p class="small">Tu muestra queda en esta pestaña. La primera generación descarga el modelo por internet.</p>
+  <p id="voiceStatus" role="status"></p>
+  <div class="row">
+    <button id="createVoice" class="primary" disabled>Generar voz</button>
+    <button id="speakVoice" hidden>Reproducir</button>
+    <button id="closeVoice">Cerrar</button>
+  </div>
+  <p class="small"><a href="https://huggingface.co/kyutai/pocket-tts" target="_blank" rel="noopener">Pocket TTS de Kyutai</a> · <a href="https://huggingface.co/vlapky/pocket-tts-onnx" target="_blank" rel="noopener">ONNX de vlapky</a> · CC BY 4.0</p>
+</dialog>
 <audio id="player" preload="auto"></audio>
 <script type="module" src="hologram.js"></script>
 </body>
