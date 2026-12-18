@@ -40,6 +40,8 @@ body { height: 100dvh; }
 .slider output { text-align: right; font-variant-numeric: tabular-nums; color: var(--mut); font-size: 13px; }
 input[type=range] { width: 100%; accent-color: var(--acc); min-height: 30px; }
 select { background: #101015; color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; max-width: 100%; min-height: 40px; }
+.model-choice { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 8px 0; }
+.model-choice select { cursor: pointer; }
 #clip { flex: 1 1 8rem; min-width: 0; }
 button { font: inherit; color: var(--fg); background: #1b1b24; border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; min-height: 40px; cursor: pointer; }
 button.primary { background: #26407f; border-color: var(--acc); }

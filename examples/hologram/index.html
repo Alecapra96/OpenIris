@@ -13,6 +13,7 @@
 <div id="start" role="dialog" aria-labelledby="startTitle">
   <div class="card">
     <h1 id="startTitle">OpenIris hologram</h1>
+    <div class="model-choice"><label for="startAvatar">Model</label><select id="startAvatar"></select></div>
     <p id="startMsg" role="status">Loading…</p>
     <button id="startBtn" type="button" disabled>Tap to start</button>
     <p class="small">Starting goes full screen, keeps the screen awake and allows sound.</p>
@@ -38,7 +39,8 @@
 <div id="panel" hidden>
   <div class="grid">
     <section class="wide">
-      <div class="row">
+      <div class="row model-choice"><label for="avatar">Model</label><select id="avatar"></select></div>
+      <div class="row" id="audioControls">
         <select id="clip" aria-label="Recorded line"></select>
         <button id="playClip" type="button" class="primary">Play</button>
         <button id="stop" type="button">Stop</button>

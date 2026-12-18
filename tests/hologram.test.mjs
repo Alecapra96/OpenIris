@@ -188,3 +188,19 @@ test("phone, front avatar (?avatar=iris): the same view four times, a clip moves
   assert.deepEqual(page.errors, []);
   await page.close();
 });
+
+test("phone: MICARA is selectable, renders all four views and has no speech controls", { timeout: 180_000 }, async () => {
+  const page = await open("?size=tiny", PHONE);
+  await page.click("#helpClose");
+  await page.selectOption("#startAvatar", "micara");
+  await page.waitForURL(url => url.searchParams.get("avatar") === "micara");
+  await page.waitForFunction(() => globalThis.__hologram?.ready, null, { timeout: 120_000 });
+  await page.click("#startBtn");
+  await page.waitForFunction(`[0, 1, 2, 3].every(k => (${GRAB})(k, 16).some(v => v > 40))`, null, { timeout: 60_000 });
+  assert.equal(await page.inputValue("#avatar"), "micara");
+  assert.equal(await page.evaluate(() => __hologram.around), true);
+  assert.equal(await page.evaluate(() => __hologram.state.viewer.info.n), 60000);
+  assert.equal(await page.isVisible("#audioControls"), false);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
