@@ -202,9 +202,11 @@ test("phone: Alejandro renders four views and responds to recorded speech", { ti
   await showPanel(page);
   await page.uncheck("#rotate");
   await page.uncheck("#around");
+  await page.selectOption("#clip", { label: "Alejandro · Bienvenida" });
   await page.click("#playClip");
   await page.waitForFunction(() => __hologram.state.viewer.controls.some(c => c.value > 0.1));
-  assert.equal(await page.evaluate(() => __hologram.state.viewer.getPreset().driver.name), "timed");
+  assert.match(await page.evaluate(() => document.querySelector("#player").currentSrc), /micara\/Bienvenida\.wav$/);
+  assert.equal(await page.evaluate(() => __hologram.state.viewer.getPreset().driver.name), "loudness");
   assert.deepEqual(page.errors, []);
   await page.close();
 });
