@@ -1,5 +1,5 @@
 /* Hologram page: black screen, four views, a start card, a help card and a small control panel that hides itself. */
-:root { --fg: #e8e8ee; --mut: #a0a0b0; --line: #3a3a46; --acc: #7aa2ff; --err: #ff8a80; --panel: rgba(16, 16, 22, .94); }
+:root { --fg: #e8e8ee; --mut: #a0a0b0; --line: #3a3a46; --acc: #8de2c4; --err: #ff8a80; --panel: rgba(15, 19, 18, .96); }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }   /* the rules below set display on things the script hides */
 html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #000; color: var(--fg);
@@ -15,11 +15,20 @@ body { height: 100dvh; }
 #help { z-index: 40; background: rgba(0, 0, 0, .92); }
 .card { max-width: 26rem; text-align: center; max-height: 100%; overflow: auto; }
 .card h1, .card h2 { font-size: 20px; margin: 0 0 8px; font-weight: 600; }
-#help .card { text-align: left; background: #101015; border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+#help .card { text-align: left; background: #121614; border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
 #help ol { margin: 0 0 14px; padding-left: 1.3em; }
 #help li { margin: 6px 0; }
 #help a, .card a { color: var(--acc); }
-#startBtn { font-size: 20px; padding: 16px 36px; margin: 12px 0; border-radius: 12px; }
+#start .card { display: grid; justify-items: stretch; width: min(100%, 300px); gap: 12px; }
+#preview { width: min(32dvh, 100%); height: auto; justify-self: center; mask-image: linear-gradient(black 68%, transparent); }
+#startTitle { font-size: 28px; letter-spacing: -.04em; }
+#startAvatar, #startBtn { min-height: 50px; border-radius: 14px; font-size: 17px; }
+#startAvatar { text-align: center; }
+#startBtn { background: var(--acc); color: #09281e; font-weight: 650; border: 0; }
+#startMsg { margin: 0; color: var(--mut); font-size: 14px; }
+#startMsg:empty, .status:empty { display: none; }
+#start .link { text-decoration: none; color: var(--mut); }
+select, input, .chk, a, #screen { cursor: pointer; }
 
 #hint { position: fixed; left: 50%; top: max(10px, env(safe-area-inset-top)); transform: translateX(-50%); z-index: 5; color: #8a8aa0; font-size: 13px;
   transition: opacity 1s; pointer-events: none; }
@@ -39,14 +48,14 @@ body { height: 100dvh; }
 .slider { display: grid; grid-template-columns: 84px 1fr 52px; gap: 8px; align-items: center; margin: 2px 0; }
 .slider output { text-align: right; font-variant-numeric: tabular-nums; color: var(--mut); font-size: 13px; }
 input[type=range] { width: 100%; accent-color: var(--acc); min-height: 30px; }
-select { background: #101015; color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; max-width: 100%; min-height: 40px; }
+select { background: #121614; color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; max-width: 100%; min-height: 40px; }
 .model-choice { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 8px 0; }
-.model-choice select { cursor: pointer; }
+.model-choice select { flex: 1; }
 #clip { flex: 1 1 8rem; min-width: 0; }
-button { font: inherit; color: var(--fg); background: #1b1b24; border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; min-height: 40px; cursor: pointer; }
-button.primary { background: #26407f; border-color: var(--acc); }
+button { font: inherit; color: var(--fg); background: #202523; border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; min-height: 40px; cursor: pointer; }
+button.primary { background: #164838; border-color: var(--acc); }
 button.link { background: none; border: 0; color: var(--acc); text-decoration: underline; min-height: 32px; padding: 4px 8px; }
-button[aria-pressed=true] { border-color: var(--acc); background: #26407f; }
+button[aria-pressed=true] { border-color: var(--acc); background: #164838; }
 button:disabled { opacity: .45; }
 button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
 .chk { display: inline-flex; gap: 6px; align-items: center; min-height: 36px; }

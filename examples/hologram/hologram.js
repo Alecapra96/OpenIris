@@ -19,7 +19,7 @@ const q = new URLSearchParams(location.search);
 const SIZES = ["tiny", "small", "full"], DEFAULT_AVATAR = "iris-360";
 const CLIPS = [["iris", "Iris"], ["sofia", "Sofia"], ["marcus", "Marcus"], ["nova", "Nova"], ["nami", "Nami"]];   // media/samples/<id>.wav + <id>.json
 const avatarId = q.get("avatar") || DEFAULT_AVATAR;
-const staticAvatar = avatarId === "micara";
+
 const STORE_KEY = "openiris-hologram-v1", HIDE_MS = 6000, LOOP_GAP_MS = 1500, MAX_RENDER = 512;
 const TURN_RAD_PER_S = 0.3;                                       // a lap in about 21 s: a slow turn, not a spin
 
@@ -140,6 +140,11 @@ document.addEventListener("fullscreenchange", relayout);
 // few degrees either way to close that gap; it is a hand calibration against one real pyramid, not a derived value.
 function turn() {
   const v = S.viewer, now = performance.now(), dt = Math.min(0.2, (now - S.lastTurn) / 1000); S.lastTurn = now;
+  if (!S.started) {
+    const preview = $("preview");
+    preview.getContext("2d").drawImage(renderCanvas, 0, 0, preview.width, preview.height);
+    return;
+  }
   if (!v || !S.orbit) return;
   const ol = v.orbitLimits;
   if (aroundOn()) {
@@ -169,7 +174,7 @@ function modelUrl() {
   return `../../avatars/${id}/${size}.bin`;
 }
 for (const select of [$("startAvatar"), $("avatar")]) {
-  for (const [id, name] of [[DEFAULT_AVATAR, "Iris 360°"], ["micara", "MICARA"], ...CLIPS]) select.add(new Option(name, id));
+  for (const [id, name] of [[DEFAULT_AVATAR, "Iris 360°"], ["micara", "Alejandro"], ...CLIPS]) select.add(new Option(name, id));
   if (!Array.from(select.options).some(option => option.value === avatarId)) select.add(new Option(avatarId, avatarId));
   select.value = avatarId;
   select.onchange = () => {
@@ -179,7 +184,7 @@ for (const select of [$("startAvatar"), $("avatar")]) {
   };
 }
 async function loadModel(url) {
-  startMsg("Loading the model…");
+  startMsg("Cargando avatar…");
   let v = null, err = null;
   for (let attempt = 0; attempt < 3 && !v; attempt++) {          // a WebGL context can be lost while a file loads (busy GPU, phone memory): start again with a fresh canvas
     if (renderCanvas) renderCanvas.remove();
@@ -188,15 +193,15 @@ async function loadModel(url) {
     try {
       v = await OpenAvatarViewer.create(renderCanvas, {
         modelUrl: url, pixelRatio: 1, background: "#000000",
-        on: { progress: f => startMsg("Loading " + Math.round(f * 100) + "%"), frame: () => { turn(); blit(); } }
+        on: { progress: f => startMsg("Cargando " + Math.round(f * 100) + "%"), frame: () => { turn(); blit(); } }
       });
     } catch (e) { err = e; if (e.code === "version" || e.code === "format" || e.code === "http") break; await new Promise(r => setTimeout(r, 400)); }
   }
-  if (!v) { startMsg("Could not load the model: " + ((err && err.message) || "the graphics context was lost, reload the page")); return false; }
+  if (!v) { startMsg("Error al cargar el avatar. " + ((err && err.message) || "Recargá la página para recuperar la conexión con la GPU.")); return false; }
   S.viewer = v; S.orbit = !!v.orbitLimits; S.full = !!(v.orbitLimits && v.orbitLimits.full); S.sweep = 0; S.angle = 0; resetSides(); syncRotate();
   if (S.orbit) v.setAutoOrbit(true, true);                       // this page only ever turns the bust by itself: one rigid body, no head-follow
   if (S.orbit && !settings.rotate) v.setPose({ orbit: 0 });
-  if (!staticAvatar) try { const p = v.getPreset(); p.idle.enabled = true; p.idle.gaze.enabled = true; p.idle.sway.enabled = true; p.idle.blink.enabled = true; v.setPreset(p); } catch (e) { /* idle motion is optional */ }
+  try { const p = v.getPreset(); p.idle.enabled = true; p.idle.gaze.enabled = true; p.idle.sway.enabled = true; p.idle.blink.enabled = true; v.setPreset(p); } catch (e) { /* idle motion is optional */ }
   applyLook();
   return true;
 }
@@ -209,14 +214,14 @@ async function fetchTimings(id) {
 }
 function fillClips() {
   const sel = $("clip"), own = q.get("avatar");
-  for (const [id, name] of CLIPS) { sel.add(new Option(name + "'s line", id)); clipTimings.set(id, fetchTimings(id).then(t => { clipTimings.set(id, t); return t; })); }
+  for (const [id, name] of CLIPS) { sel.add(new Option("Voz de " + name, id)); clipTimings.set(id, fetchTimings(id).then(t => { clipTimings.set(id, t); return t; })); }
   if (CLIPS.some(c => c[0] === own)) sel.value = own;            // a front avatar starts on its own line
 }
 const player = $("player");
 // One <audio> element for every clip: an element can be wired into Web Audio only once, and it must happen in a tap.
 function attachAudio() {
-  if (staticAvatar || !S.viewer || S.audioAttached) return;
-  try { S.viewer.attachAudio(player, { driver: "loudness" }); S.audioAttached = true; } catch (e) { say("Audio is not available: " + e.message, true); }
+  if (!S.viewer || S.audioAttached) return;
+  try { S.viewer.attachAudio(player, { driver: "loudness" }); S.audioAttached = true; } catch (e) { say("Audio inaccesible. " + e.message, true); }
 }
 function playClip(id, timings, label) {
   clearTimeout(S.loopTimer); micOff(); attachAudio();
@@ -227,7 +232,7 @@ function playClip(id, timings, label) {
   } catch (e) { say(e.message, true); }
   S.src = { id };
   player.src = `../../media/samples/${id}.wav`;
-  player.play().then(() => say(label)).catch(e => say("The browser blocked the sound (" + e.message + "). Tap Play again.", true));
+  player.play().then(() => say(label)).catch(e => say("El navegador bloqueó el audio (" + e.message + "). Tocá Escuchar otra vez.", true));
 }
 player.addEventListener("ended", () => {
   if (!settings.loop || !S.src) return;
@@ -247,18 +252,18 @@ async function micOn() {
   micCtx = micCtx || new (globalThis.AudioContext || globalThis.webkitAudioContext)(); micCtx.resume().catch(() => {});
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
-  catch (e) { say("No microphone: " + e.message, true); return; }
+  catch (e) { say("Micrófono inaccesible. " + e.message, true); return; }
   const node = micCtx.createMediaStreamSource(stream);
   try { S.viewer.attachAudio(node, { driver: "loudness", lookahead: 0 }); }
-  catch (e) { stream.getTracks().forEach(t => t.stop()); say("The microphone could not be used: " + e.message, true); return; }
+  catch (e) { stream.getTracks().forEach(t => t.stop()); say("Error de micrófono. " + e.message, true); return; }
   S.mic = { stream, node }; S.audioAttached = false;             // the player is no longer the viewer's source
-  $("mic").setAttribute("aria-pressed", "true"); $("mic").textContent = "Stop microphone"; say("Listening: the mouth follows your voice.");
+  $("mic").setAttribute("aria-pressed", "true"); $("mic").textContent = "Apagar micrófono"; say("Hablá para mover los labios.");
 }
 function micOff() {
   if (!S.mic) return;
   S.mic.stream.getTracks().forEach(t => t.stop()); try { S.mic.node.disconnect(); } catch (e) { /* already gone */ }
   S.mic = null; if (S.viewer) S.viewer.detachAudio();
-  $("mic").setAttribute("aria-pressed", "false"); $("mic").textContent = "Use my microphone"; say("");
+  $("mic").setAttribute("aria-pressed", "false"); $("mic").textContent = "Usar micrófono"; say("");
 }
 
 // ------------------------------------------------------------------ start: full screen, wake lock, audio
@@ -285,7 +290,7 @@ async function wakeLock() {
   } catch (e) { S.wake = null; }                                  // refused (battery saver, not a secure address)
   if (!how && await awakeByVideo()) how = "video";
   S.awake = how;
-  $("awake").textContent = how === "lock" ? "Screen stays on." : how === "video" ? "Screen stays on (silent video)." : "This browser would not keep the screen on: set the phone's screen timeout to its longest.";
+  $("awake").textContent = how ? "" : "Aumentá el tiempo de bloqueo de la pantalla.";
 }
 function goFullscreen() { const el = document.documentElement; if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen({ navigationUI: "hide" }).catch(() => {}); }
 document.addEventListener("visibilitychange", () => { if (S.started && document.visibilityState === "visible" && !S.wake) wakeLock(); });   // a wake lock is dropped when the page is hidden
@@ -302,7 +307,7 @@ $("startBtn").onclick = () => {
 function showHelp(on) { $("help").hidden = !on; if (on) $("helpClose").focus(); else if (!settings.helpSeen) { settings.helpSeen = true; save(); } }
 $("helpClose").onclick = () => { showHelp(false); if (!S.started && !$("startBtn").disabled) $("startBtn").focus(); };
 $("helpOpen").onclick = $("helpBtn").onclick = () => showHelp(true);
-if (!settings.helpSeen) showHelp(true);
+
 
 // ------------------------------------------------------------------ controls panel
 const panel = $("panel"); let hideTimer = 0;
@@ -345,7 +350,7 @@ $("reset").onclick = () => {
 $("playClip").onclick = async () => {
   const o = $("clip").selectedOptions[0]; if (!o) return;
   let t = clipTimings.get(o.value); if (t && typeof t.then === "function") t = await t;
-  playClip(o.value, t || null, "Playing " + o.textContent + (t ? "" : " (no timings: the mouth follows loudness)"));
+  playClip(o.value, t || null, "Reproduciendo " + o.textContent);
 };
 $("stop").onclick = () => { stopAudio(); micOff(); };
 $("mic").hidden = !micAvailable;
@@ -353,12 +358,12 @@ $("mic").onclick = () => { if (S.mic) micOff(); else micOn(); };
 
 // ------------------------------------------------------------------ start-up
 async function boot() {
-  $("audioControls").hidden = staticAvatar;
-  if (!staticAvatar) fillClips();
+  fillClips();
   const url = modelUrl();
-  if (!url) { startMsg("?avatar= must be the name of a folder under avatars/."); return; }
+  if (!url) { startMsg("Elegí un avatar válido."); return; }
   if (!await loadModel(url)) return;
-  S.ready = true; startMsg(staticAvatar ? "MICARA is ready. Rotate to see it from every side." : S.full ? "Ready." : "Ready. This avatar faces the front only, so all four sides show the same view.");
+  S.ready = true;
+  startMsg("");
   $("startBtn").disabled = false; if ($("help").hidden) $("startBtn").focus();
 }
 if (OpenAvatarViewer.loadLexicon) OpenAvatarViewer.loadLexicon();   // pronouncing dictionary: word stress for the timed mouth; without it, letter rules

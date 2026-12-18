@@ -65,7 +65,7 @@ The page must be served over HTTP; it does not work opened as a file.
 
 Then:
 
-1. Select the model, including **MICARA** for the static personal Gaussian-splat scan, and tap **Tap to start**. The page goes full screen, keeps the screen on and may now play sound. MICARA supports all four viewing directions and rotation, but has no facial animation rig.
+1. Select **Alejandro** to use the personal scan, or choose another avatar. Tap **Iniciar**. Use **Escuchar** for a recorded line or **Usar micrófono** to animate the lips with your voice.
 2. Turn the screen brightness all the way up and make the room dark.
 3. Lay the phone flat, screen up. Stand the pyramid upside down with its narrow end on the middle of the screen.
 4. Look from the side, level with the pyramid.

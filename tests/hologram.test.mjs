@@ -39,7 +39,7 @@ async function open(query, viewport) {
   return page;
 }
 async function tapStart(page) {
-  assert.ok(await page.isVisible("#help"), "the help card shows on the first visit");
+  await page.click("#helpOpen");
   await page.click("#helpClose");
   assert.ok(!(await page.isVisible("#help")), "the help card can be dismissed");
   await page.click("#startBtn");                                  // the tap: full screen, wake lock, audio
@@ -189,9 +189,8 @@ test("phone, front avatar (?avatar=iris): the same view four times, a clip moves
   await page.close();
 });
 
-test("phone: MICARA is selectable, renders all four views and has no speech controls", { timeout: 180_000 }, async () => {
+test("phone: Alejandro renders four views and responds to recorded speech", { timeout: 180_000 }, async () => {
   const page = await open("?size=tiny", PHONE);
-  await page.click("#helpClose");
   await page.selectOption("#startAvatar", "micara");
   await page.waitForURL(url => url.searchParams.get("avatar") === "micara");
   await page.waitForFunction(() => globalThis.__hologram?.ready, null, { timeout: 120_000 });
@@ -199,8 +198,13 @@ test("phone: MICARA is selectable, renders all four views and has no speech cont
   await page.waitForFunction(`[0, 1, 2, 3].every(k => (${GRAB})(k, 16).some(v => v > 40))`, null, { timeout: 60_000 });
   assert.equal(await page.inputValue("#avatar"), "micara");
   assert.equal(await page.evaluate(() => __hologram.around), true);
-  assert.equal(await page.evaluate(() => __hologram.state.viewer.info.n), 60000);
-  assert.equal(await page.isVisible("#audioControls"), false);
+  assert.ok(await page.evaluate(() => __hologram.state.viewer.info.n >= 60000));
+  await showPanel(page);
+  await page.uncheck("#rotate");
+  await page.uncheck("#around");
+  await page.click("#playClip");
+  await page.waitForFunction(() => __hologram.state.viewer.controls.some(c => c.value > 0.1));
+  assert.equal(await page.evaluate(() => __hologram.state.viewer.getPreset().driver.name), "timed");
   assert.deepEqual(page.errors, []);
   await page.close();
 });

@@ -5,6 +5,32 @@ import struct
 
 import numpy as np
 
+CONTROLS = ['ah', 'wide', 'oo', 'ee', 'mid', 'smile', 'press']
+
+
+def speech_motion(mean):
+    # Landmarks measured on a 600 px frontal render of this scan.
+    x, y, z = mean.T
+    scale = 832 / (.55 - z)
+    u = x * scale - 16
+    v = 300 - (y - .125) * scale
+    seam = v - (399 + .002 * u**2)
+    front = np.clip((z - .035) / .055, 0, 1)
+    lips = front * np.exp(-(u / 51)**4 - (seam / 26)**2)
+    lower = np.clip(.5 + seam / 3, 0, 1)
+    jaw = front * lower * np.exp(-(u / 99)**4 - ((v - 442) / 69)**4)
+    motion = np.zeros((len(x), len(CONTROLS), 3), dtype='<f2')
+    # Downward jaw travel, lateral stretch, forward rounding, corner lift (mm).
+    shapes = [(12, 1, 0, 0), (9, 6, 0, 1), (6, -9, 6, 0),
+              (3, 7, 0, 2), (6, 0, 1, 0), (1, 6, 0, 6), (0, 0, 1, 0)]
+    for k, (opening, stretch, pucker, lift) in enumerate(shapes):
+        motion[:, k, 0] = stretch * lips * u / 40 / 1000
+        motion[:, k, 1] = (opening * (.2 * lips * (1 - lower) - jaw)
+                           + lift * lips * (u / 40)**2) / 1000
+        motion[:, k, 2] = (pucker * lips - .2 * opening * jaw) / 1000
+    motion[np.abs(motion) < .00005] = 0
+    return motion
+
 
 def convert(source, output):
     # OpenAvatar stores covariances rather than the 3DGS scale/rotation pair.
@@ -54,30 +80,58 @@ def convert(source, output):
     alpha = 1 / (1 + np.exp(-op))
     area = np.sort(scales, axis=1)[:, 1:].prod(axis=1)
     ranking = np.argsort(-(alpha * area), kind='stable')
+    motion = speech_motion(mean)
+    # The scan has closed lips. Place a dark, recessed surface behind the
+    # seam, revealed only when the jaw opens.
+    u, v = np.meshgrid(np.arange(-45, 46, 3), np.arange(-5, 26, 3))
+    inside = (u / 46)**2 + ((v - 10) / 17)**2 < 1
+    u, v = u[inside], v[inside]
+    depth = .100 - .007 * (u / 45)**2
+    pixel = (.55 - depth) / 832
+    cavity = np.column_stack(((u + 16) * pixel, .125 - (99 + v + .002 * u**2) * pixel, depth))
+    extra = len(cavity)
+    mean = np.vstack((mean, cavity))
+    cov = np.vstack((cov, np.tile([3e-6, 0, 0, 3e-6, 0, 1e-6], (extra, 1))))
+    dc = np.vstack((dc, np.tile([-1.43, -1.65, -1.64], (extra, 1))))
+    rest = np.concatenate((rest, np.zeros((extra, 8, 3))))
+    motion = np.concatenate((motion, np.zeros((extra, len(CONTROLS), 3), dtype='<f2')))
+    op = np.append(op, np.full(extra, 3.0))
     output.mkdir(parents=True, exist_ok=True)
     for name, limit in [('tiny', 60000), ('small', 160000), ('full', count)]:
         indices = np.arange(count) if limit >= count else np.sort(ranking[:limit])
+        indices = np.append(indices, np.arange(count, count + extra))
         fields = [('mean', 'f4', [3], mean), ('cov', 'f4', [6], cov),
                   ('dc', 'f4', [3], dc), ('op', 'f4', [], op), ('rest', 'f2', [8, 3], rest),
-                  ('mot', 'f2', [0, 3], np.empty((count, 0, 3))),
-                  ('cc', 'f2', [0, 3], np.empty((count, 0, 3))), ('oc', 'f2', [0], np.empty((count, 0)))]
+                  ('cc', 'f2', [0, 3], np.empty((len(mean), 0, 3))), ('oc', 'f2', [0], np.empty((len(mean), 0)))]
+        # Compact format stores only moving rows for each control.
+        moves = motion[indices].transpose(1, 0, 2)
+        masks = np.any(moves != 0, axis=2)
+        layout = [(key, dtype, shape) for key, dtype, shape, _ in fields]
+        layout.append(('mot', 'cells', [len(CONTROLS), 3], {'counts': masks.sum(axis=1).tolist()}))
         # Focal length and pivot frame the bust for the square hologram render.
-        hdr = dict(version=1, n=len(indices), Km=0, Kc=0, Ko=0, frames=1, fps=1,
-                   fields=[(key, dtype, shape) for key, dtype, shape, _ in fields],
+        hdr = dict(version=2, n=len(indices), Km=len(CONTROLS), Kc=0, Ko=0, frames=1, fps=1,
+                   fields=layout,
                    img_h=512, img_w=512, K=[[710, 0, 256], [0, 710, 256], [0, 0, 1]],
-                   pivot=[0, 0, 0], cam_c2w=[[1, 0, 0, 0], [0, -1, 0, 0], [0, 0, -1, 1.15], [0, 0, 0, 1]],
-                   rig={'orbit': {'axisZ': 0, 'followHead': False}}, antialiased=True)
+                   pivot=[0, .085, 0], cam_c2w=[[1, 0, 0, 0], [0, -1, 0, .085], [0, 0, -1, .72], [0, 0, 0, 1]],
+                   rig={'controls': CONTROLS, 'Ks': len(CONTROLS),
+                        'orbit': {'axisZ': 0, 'followHead': False, 'exprFadeDeg': [105, 150]}}, antialiased=True)
         encoded = json.dumps(hdr, separators=(',', ':')).encode()
+        encoded += b' ' * (-len(encoded) % 4)
         with (output / f'{name}.bin').open('wb') as stream:
             stream.write(struct.pack('<I', len(encoded)))
             stream.write(encoded)
             for _, dtype, _, values in fields:
                 stream.write(values[indices].astype('<' + dtype).tobytes())
+            for mask in masks:
+                stream.write(np.packbits(mask, bitorder='little').tobytes())
+                stream.write(bytes(-stream.tell() % 4))
+            stream.write(moves[masks].tobytes())
+            stream.write(bytes(-stream.tell() % 4))
         print(name, len(indices), (output / f'{name}.bin').stat().st_size)
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description='Convert MICARA PLY to the OpenAvatar static model format')
+    parser = argparse.ArgumentParser(description='Build the Alejandro speech model from MICARA PLY')
     parser.add_argument('source', type=Path)
     parser.add_argument('output', type=Path)
     args = parser.parse_args()

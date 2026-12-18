@@ -1,74 +1,74 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<title>OpenIris hologram</title>
+<title>Holograma</title>
 <link rel="stylesheet" href="hologram.css">
 </head>
 <body>
-<canvas id="screen" aria-label="Four copies of the avatar arranged for a mirror pyramid"></canvas>
+<canvas id="screen" aria-label="Cuatro vistas para la pirámide"></canvas>
 
 <div id="start" role="dialog" aria-labelledby="startTitle">
   <div class="card">
-    <h1 id="startTitle">OpenIris hologram</h1>
-    <div class="model-choice"><label for="startAvatar">Model</label><select id="startAvatar"></select></div>
-    <p id="startMsg" role="status">Loading…</p>
-    <button id="startBtn" type="button" disabled>Tap to start</button>
-    <p class="small">Starting goes full screen, keeps the screen awake and allows sound.</p>
-    <p class="small"><button id="helpOpen" type="button" class="link">What do I need?</button> · <a href="https://github.com/mblakemore/OpenIris">OpenIris on GitHub</a></p>
+    <canvas id="preview" width="384" height="384" aria-hidden="true"></canvas>
+    <h1 id="startTitle">Holograma</h1>
+    <select id="startAvatar" aria-label="Avatar"></select>
+    <p id="startMsg" role="status">Cargando…</p>
+    <button id="startBtn" type="button" disabled>Iniciar</button>
+    <button id="helpOpen" type="button" class="link">Cómo usar la pirámide</button>
   </div>
 </div>
 
 <div id="help" role="dialog" aria-labelledby="helpTitle" hidden>
   <div class="card">
-    <h2 id="helpTitle">What you need</h2>
+    <h2 id="helpTitle">Cómo usar la pirámide</h2>
     <ol>
-      <li>A small clear pyramid with four sides and the tip cut off. The <a href="https://github.com/mblakemore/OpenIris/tree/main/examples/hologram#readme">README</a> says how to cut one from clear plastic; there is a <a href="pyramid-template.svg">printable template</a>.</li>
-      <li>Lay the phone flat, screen up. Stand the pyramid upside down with its small end on the middle of the screen.</li>
-      <li>Turn the screen brightness all the way up and make the room dark.</li>
-      <li>Look from the side, level with the pyramid, not from above.</li>
+      <li>Subí el brillo y bajá la luz de la habitación.</li>
+      <li>Apoyá el celular con la pantalla hacia arriba y centrá la pirámide sobre su base chica.</li>
+      <li>Mirá desde un costado. Tocá la pantalla para ajustar la imagen o activar el micrófono.</li>
     </ol>
-    <button id="helpClose" type="button" class="primary">Got it</button>
+    <p><a href="pyramid-template.svg">Plantilla para imprimir</a> · <a href="https://github.com/mblakemore/OpenIris">OpenIris</a></p>
+    <button id="helpClose" type="button" class="primary">Cerrar</button>
   </div>
 </div>
 
-<div id="hint" aria-hidden="true">Tap for controls</div>
+<div id="hint" aria-hidden="true">Tocá para ajustar</div>
 
 <div id="panel" hidden>
   <div class="grid">
     <section class="wide">
-      <div class="row model-choice"><label for="avatar">Model</label><select id="avatar"></select></div>
+      <div class="row model-choice"><label for="avatar">Avatar</label><select id="avatar"></select></div>
       <div class="row" id="audioControls">
-        <select id="clip" aria-label="Recorded line"></select>
-        <button id="playClip" type="button" class="primary">Play</button>
-        <button id="stop" type="button">Stop</button>
-        <label class="chk" title="Repeat the line, with a short pause between repeats"><input id="loop" type="checkbox"> Loop</label>
-        <button id="mic" type="button" aria-pressed="false" hidden>Use my microphone</button>
+        <select id="clip" aria-label="Voz"></select>
+        <button id="playClip" type="button" class="primary">Escuchar</button>
+        <button id="stop" type="button">Parar</button>
+        <label class="chk" title="Repetir con una pausa breve"><input id="loop" type="checkbox"> Repetir</label>
+        <button id="mic" type="button" aria-pressed="false" hidden>Usar micrófono</button>
       </div>
       <div class="row" id="rotateRow" hidden>
-        <label class="chk"><input id="rotate" type="checkbox" checked> Auto-rotate</label>
-        <label class="chk" id="aroundLbl"><input id="around" type="checkbox" checked> Each side shows its own angle</label>
-        <label class="chk" id="swapLbl"><input id="swap" type="checkbox"> Swap left and right sides</label>
+        <label class="chk"><input id="rotate" type="checkbox" checked> Giro automático</label>
+        <label class="chk" id="aroundLbl"><input id="around" type="checkbox" checked> Cuatro ángulos</label>
+        <label class="chk" id="swapLbl"><input id="swap" type="checkbox"> Invertir lados</label>
       </div>
-      <div class="slider" id="trimRow" hidden><label for="trim">Left/right trim</label><input id="trim" type="range" min="-20" max="20" step="1"><output id="trimO"></output></div>
+      <div class="slider" id="trimRow" hidden><label for="trim">Ángulo</label><input id="trim" type="range" min="-20" max="20" step="1"><output id="trimO"></output></div>
       <p id="status" class="status" role="status"></p>
     </section>
     <section>
-      <div class="slider"><label for="size">Size</label><input id="size" type="range" min="15" max="48" step="1"><output id="sizeO"></output></div>
-      <div class="slider"><label for="gap">Centre gap</label><input id="gap" type="range" min="-200" max="120" step="1"><output id="gapO"></output></div>
+      <div class="slider"><label for="size">Tamaño</label><input id="size" type="range" min="15" max="48" step="1"><output id="sizeO"></output></div>
+      <div class="slider"><label for="gap">Separación</label><input id="gap" type="range" min="-200" max="120" step="1"><output id="gapO"></output></div>
     </section>
     <section>
-      <div class="slider"><label for="bright">Brightness</label><input id="bright" type="range" min="100" max="250" step="5"><output id="brightO"></output></div>
+      <div class="slider"><label for="bright">Brillo</label><input id="bright" type="range" min="100" max="250" step="5"><output id="brightO"></output></div>
       <div class="slider"><label for="zoom">Zoom</label><input id="zoom" type="range" min="50" max="200" step="5"><output id="zoomO"></output></div>
     </section>
     <section class="wide">
       <div class="row">
         <button id="flip" type="button" aria-pressed="false">Flip 180°</button>
-        <button id="full" type="button">Full screen</button>
-        <button id="reset" type="button">Reset</button>
-        <button id="helpBtn" type="button">Help</button>
+        <button id="full" type="button">Pantalla completa</button>
+        <button id="reset" type="button">Restablecer</button>
+        <button id="helpBtn" type="button">Ayuda</button>
         <span id="awake" class="small" role="status"></span>
       </div>
     </section>
