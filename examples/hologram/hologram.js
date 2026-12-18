@@ -64,16 +64,13 @@ function syncScreen() {                                          // size the dra
   if (disp.width !== bw || disp.height !== bh) { disp.width = bw; disp.height = bh; }
   sw = w; sh = h; sdpr = dpr; return true;
 }
-// Square side in CSS px: a share of the short screen side, never so large that the outer edge of an arm
-// (1.5 squares + gap from the centre) leaves the screen.
+// Grow each view toward the centre once its outer edge reaches the screen.
 function squareSize() {
-  const m = Math.min(sw, sh);
-  return Math.max(8, Math.min(Math.floor(m * settings.size / 100), Math.floor((m / 2 - settings.gap) / 1.5)));
+  return Math.floor(Math.min(sw, sh) * settings.size / 100);
 }
-// Centre and side of each square in CSS px, in VIEWS order. The inner edge of a square is half a square + gap from the
-// centre, so with gap >= 0 the four never overlap and the middle of the screen stays black.
 function layout() {
-  const s = squareSize(), mid = Math.ceil(s / 2) + settings.gap + s / 2;
+  const s = squareSize();
+  const mid = Math.min(Math.ceil(s / 2) + settings.gap + s / 2, (Math.min(sw, sh) - s) / 2);
   return VIEWS.map(v => ({ cx: sw / 2 + v.dx * mid, cy: sh / 2 + v.dy * mid, s, roll: v.roll + (settings.flip ? Math.PI : 0) }));
 }
 // Bottom fade. The models' busts end abruptly near the bottom of the picture, which shows as a hard cut in a small
@@ -107,7 +104,22 @@ function blit() {
     let src = faded.get(raw);
     if (!src) { src = localScan ? raw : fadedCopy(raw, rows); faded.set(raw, src); }
     c.save(); c.translate(b.cx, b.cy); c.rotate(b.roll);
-    c.beginPath(); c.rect(-half, -half, b.s, b.s); c.clip();
+    // Keep enlarged views on their own side of the pyramid diagonals.
+    if (settings.gap >= 0) {
+      const mid = Math.hypot(b.cx - sw / 2, b.cy - sh / 2);
+      const inner = Math.min(half, mid - half);
+      const top = settings.flip ? half : -half;
+      const corner = settings.flip ? -inner : inner;
+      c.beginPath();
+      c.moveTo(-half, top);
+      c.lineTo(half, top);
+      c.lineTo(half, corner);
+      c.lineTo(inner, -top);
+      c.lineTo(-inner, -top);
+      c.lineTo(-half, corner);
+      c.closePath();
+      c.clip();
+    }
     c.drawImage(src, -half, -half, b.s, b.s);
     c.restore();
   }
@@ -232,6 +244,8 @@ async function loadModel(url, model) {
     try {
       v = await OpenAvatarViewer.create(renderCanvas, {
         modelUrl: url, model, pixelRatio: 1, background: "#000000",
+        // Keep close-ups beyond 2x clear of the renderer's near plane.
+        tele: localScan || avatarId === "micara" ? 3 : undefined,
         on: { progress: f => startMsg("Cargando " + Math.round(f * 100) + "%"), frame: () => { turn(); blit(); } }
       });
     } catch (e) { err = e; if (e.code === "version" || e.code === "format" || e.code === "http") break; await new Promise(r => setTimeout(r, 400)); }
